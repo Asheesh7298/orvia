@@ -23,7 +23,7 @@ The task description is recorded locally. Choose exactly one `--fixture` value. 
 
 ## Check the behavior
 
-Run `pnpm typecheck` and `pnpm test` with Git installed. The tests apply each saved patch to a temporary copy of [the cart](fixtures/cart/cart.ts) and reload the cart from in-memory storage. The original cart deliberately saves the old item list.
+Run `pnpm typecheck` and `pnpm test` with Git installed. The tests apply each saved patch to a temporary copy of [the cart](fixtures/cart/cart.ts) and reload the cart from in-memory storage. The original cart deliberately saves the old item list. The tests also check that the reference patch keeps the cart empty after removing the final item and reloading.
 
 The CLI only captures the patch, so each run reports **Verification: not run**. Browser checks will come later.
 

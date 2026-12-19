@@ -116,25 +116,41 @@ it.each(["", "relative"])("rejects HOME=%j without writing in the working direct
 const book = { id: "book", quantity: 1, priceCents: 500 };
 const pen = { id: "pen", quantity: 2, priceCents: 100 };
 
+async function loadSample(variant: string) {
+  if (variant === "baseline") return cart;
+
+  const { patch } = runFixture(variant);
+  const file = join(home, "cart.ts");
+  copyFileSync("fixtures/cart/cart.ts", file);
+  execFileSync("git", ["apply", patch], { cwd: home });
+  const sample: typeof cart = await import(pathToFileURL(file).href);
+  return sample;
+}
+
+function cartStorage(items: cart.CartItem[]) {
+  const data = new Map([["cart", JSON.stringify(items)]]);
+  return {
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => data.set(key, value),
+  };
+}
+
 it.each([
   { variant: "baseline", afterReload: [book, pen] },
   { variant: "incomplete", afterReload: [book, pen] },
   { variant: "reference", afterReload: [pen] },
 ])("checks the $variant cart after removing an item and reloading", async ({ variant, afterReload }) => {
-  let sample = cart;
-  if (variant !== "baseline") {
-    const { patch } = runFixture(variant);
-    const file = join(home, "cart.ts");
-    copyFileSync("fixtures/cart/cart.ts", file);
-    execFileSync("git", ["apply", patch], { cwd: home });
-    sample = await import(pathToFileURL(file).href);
-  }
-
-  const data = new Map([["cart", JSON.stringify([book, pen])]]);
-  const storage = {
-    getItem: (key: string) => data.get(key) ?? null,
-    setItem: (key: string, value: string) => data.set(key, value),
-  };
+  const sample = await loadSample(variant);
+  const storage = cartStorage([book, pen]);
   expect(sample.removeItem(storage, book.id)).toEqual([pen]);
   expect(sample.loadCart(storage)).toEqual(afterReload);
+});
+
+it("keeps the reference cart empty after the last item is removed and reloaded", async () => {
+  const sample = await loadSample("reference");
+  const storage = cartStorage([book, pen]);
+  sample.removeItem(storage, book.id);
+  expect(sample.loadCart(storage)).toEqual([pen]);
+  expect(sample.removeItem(storage, pen.id)).toEqual([]);
+  expect(sample.loadCart(storage)).toEqual([]);
 });
