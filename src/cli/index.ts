@@ -16,7 +16,7 @@ const runArgs = z.object({
     z.strictObject({ fixture: z.tuple([fixtureName]) }),
     z.strictObject({
       provider: z.tuple([z.literal("codex")]),
-      repo: z.tuple([z.string().trim().min(1)]),
+      repo: z.tuple([z.string().regex(/\S/)]),
       timeout: z.tuple([seconds]).optional(),
     }),
   ]),

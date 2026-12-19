@@ -41,6 +41,8 @@ The dry run shows available providers, the chosen agent, its selection reason, i
 
 ### Connect one live coding agent
 
+**Implemented** — [Run Codex on a trusted sample](README.md#run-codex-on-a-trusted-sample) with an explicit repository root. A live run on a clean copy of the cart produced the reference fix and left the source unchanged. The cancellation test uses a stand-in CLI with a child process. Automatic patch verification remains pending.
+
 - Implement `doctor` to detect Git, Docker, Node and installed agent CLIs. Report missing or unverified access separately.
 - Create a disposable checkout from the current commit. Require a clean source tree for the MVP. Capture modifications, deletions and new files. Keep artifacts outside the checkout.
 - Wrap [Codex structured execution](https://developers.openai.com/blog/eval-skills) using Node child processes with argument arrays, a timeout and cancellation. If another provider is already authenticated, start with that adapter.

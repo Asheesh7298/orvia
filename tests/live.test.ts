@@ -1,7 +1,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import {
-  existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync,
+  existsSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -110,3 +110,26 @@ it.each([["--fixture", "reference"], ["--timeout", "301"], ["--provider", "codex
     expect(existsSync(join(home, "calls"))).toBe(false);
   },
 );
+
+it("uses the exact repository path even when it ends in a space", () => {
+  const path = repo + " ";
+  renameSync(repo, path);
+  repo = path;
+  const result = spawnSync(process.execPath, command("ok"), { env, encoding: "utf8" });
+  expect(result.status, result.stderr).toBe(0);
+});
+
+it("stops before launching an agent when the source is dirty", () => {
+  const file = join(repo, "new.txt");
+  writeFileSync(file, "local edit");
+  try {
+    const result = spawnSync(process.execPath, command("ok"), { env, encoding: "utf8" });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("must be clean");
+    expect(readFileSync(file, "utf8")).toBe("local edit");
+    expect(existsSync(join(home, "calls"))).toBe(false);
+    expect(existsSync(join(home, ".orvia"))).toBe(false);
+  } finally {
+    rmSync(file, { force: true });
+  }
+});
