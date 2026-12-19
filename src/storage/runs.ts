@@ -1,12 +1,15 @@
 import { randomUUID } from "node:crypto";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { Attempt, Task, VerificationResult } from "../types.ts";
 
 export function saveRun(task: Task, attempt: Attempt, verification: VerificationResult) {
-  const root = join(homedir(), ".orvia");
+  const home = homedir();
+  if (!isAbsolute(home)) throw new Error("Set HOME to an absolute home directory.");
+
+  const root = join(home, ".orvia");
   const id = randomUUID();
   const directory = join(root, "runs", id);
   const patchPath = join(directory, "changes.patch");

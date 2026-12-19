@@ -1,7 +1,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
 import { afterEach, beforeEach, expect, it } from "vitest";
@@ -94,6 +94,20 @@ it.each([
   expect(result.status).toBe(1);
   expect(result.stderr).toContain("Usage:");
   expect(existsSync(join(home, ".orvia"))).toBe(false);
+});
+
+it.each(["", "relative"])("rejects HOME=%j without writing in the working directory", (value) => {
+  const result = spawnSync(process.execPath, [
+    resolve("src/cli/index.ts"), "run", "--fixture", "reference", description,
+  ], {
+    cwd: home,
+    env: { HOME: value },
+    encoding: "utf8",
+  });
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain("absolute home directory");
+  expect(result.stdout).not.toContain("Run ID");
+  expect(readdirSync(home)).toEqual([]);
 });
 
 const book = { id: "book", quantity: 1, priceCents: 500 };

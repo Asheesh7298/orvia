@@ -29,6 +29,8 @@ The CLI only captures the patch, so each run reports **Verification: not run**. 
 
 ## Local files
 
+Orvia needs an absolute home directory. An empty or relative `HOME` stops the run before Orvia writes any files.
+
 - `~/.orvia/history.sqlite` stores the run ID, timestamp, task description, provider, mode, verification status and patch path.
 - `~/.orvia/runs/<run-id>/changes.patch` contains the patch relative to `fixtures/cart/`.
 
