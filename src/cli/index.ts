@@ -6,13 +6,13 @@ import { saveRun } from "../storage/runs.ts";
 const usage = 'Usage: pnpm orvia run --fixture <reference|incomplete> "task description"';
 const runArgs = z.object({
   positionals: z.tuple([z.literal("run"), z.string().trim().min(1)]),
-  values: z.object({ fixture: fixtureName }),
+  values: z.object({ fixture: z.tuple([fixtureName]) }),
 });
 
 async function main() {
   const args = parseArgs({
     options: {
-      fixture: { type: "string" },
+      fixture: { type: "string", multiple: true },
       help: { type: "boolean", short: "h" },
     },
     allowPositionals: true,
@@ -27,7 +27,7 @@ async function main() {
 
   const [, description] = input.data.positionals;
   const task = { description };
-  const provider = fixtureProvider(input.data.values.fixture);
+  const provider = fixtureProvider(input.data.values.fixture[0]);
   const attempt = await provider.run(task);
   const run = saveRun(task, attempt, "not_run");
 

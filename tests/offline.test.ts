@@ -83,6 +83,8 @@ it("cleans up the new patch if history rejects the run", () => {
 
 it.each([
   ["run", description],
+  ["run", "--fixture", "reference", "--fixture=incomplete", description],
+  ["run", "--fixture", "invalid", "--fixture", "reference", description],
   ["run", "--fixture", "../reference", description],
   ["run", "--fixture", "incomplete", "  "],
   ["run", "--fixture", "reference", "extra", "argument"],

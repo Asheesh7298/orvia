@@ -14,7 +14,7 @@ pnpm orvia run --fixture reference "Keep removed cart items out after reload"
 
 The CLI prints a run ID, the simulated provider, verification status and the saved patch path. It leaves the checkout untouched. Read the patch with `cat` using the printed path.
 
-The task description is recorded locally. The `--fixture` flag determines which prewritten patch you get, regardless of the description.
+The task description is recorded locally. Choose exactly one `--fixture` value. It determines which prewritten patch you get, regardless of the description.
 
 | Fixture | What happens after removing an item |
 | --- | --- |
