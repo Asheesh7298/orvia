@@ -31,6 +31,8 @@ The dry run shows available providers, the chosen agent, its selection reason, i
 
 ### Build the offline path
 
+**Implemented** — [Run the offline demo](README.md#run-the-offline-demo) with either saved cart patch. The CLI records each run as simulated and leaves verification pending.
+
 - Set up pnpm, Node.js, strict TypeScript, Zod and Vitest. Use Node's built-in CLI argument parsing and a SQLite binding compatible with the installed runtime.
 - Create a minimal cart fixture with a persistence bug. Save a reference patch and an incomplete patch that only hides the item.
 - Define task, provider, attempt and verification result types. Implement a fixture provider that returns saved patches. Label simulated runs in storage and output.

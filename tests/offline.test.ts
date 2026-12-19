@@ -1,0 +1,121 @@
+import { execFileSync, spawnSync } from "node:child_process";
+import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { pathToFileURL } from "node:url";
+import { afterEach, beforeEach, expect, it } from "vitest";
+import * as cart from "../fixtures/cart/cart.ts";
+
+let home: string;
+
+beforeEach(() => {
+  home = mkdtempSync(join(tmpdir(), "orvia-test-"));
+});
+
+afterEach(() => {
+  rmSync(home, { recursive: true, force: true });
+});
+
+function cli(...args: string[]) {
+  return spawnSync(process.execPath, ["src/cli/index.ts", ...args], {
+    env: { HOME: home },
+    encoding: "utf8",
+  });
+}
+
+const description = "Keep the shopper's item removed after reload";
+
+function runFixture(name: string) {
+  const result = cli("run", "--fixture", name, description);
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain(`Provider: fixture:${name} (simulated)`);
+  expect(result.stdout).toContain("Verification: not run");
+  const id = /^Run ID: (.+)$/m.exec(result.stdout)?.[1];
+  if (!id) throw new Error("Missing run ID");
+  const patch = join(home, ".orvia", "runs", id, "changes.patch");
+  expect(result.stdout).toContain(`Patch: ${patch}`);
+  expect(readFileSync(patch, "utf8")).toBe(readFileSync(`evaluators/cart/${name}.patch`, "utf8"));
+  return { id, patch, provider: `fixture:${name}` };
+}
+
+it("keeps separate, explicitly simulated records for repeated tasks", () => {
+  const first = runFixture("reference");
+  const second = runFixture("incomplete");
+  expect(first.id).not.toBe(second.id);
+  expect(existsSync(first.patch)).toBe(true);
+
+  const db = new DatabaseSync(join(home, ".orvia", "history.sqlite"), { readOnly: true });
+  try {
+    const rows = db.prepare("SELECT * FROM runs ORDER BY rowid").all();
+    const expected = [first, second].map(({ id, patch, provider }) => ({
+      id,
+      task: description,
+      provider,
+      mode: "simulated",
+      verification: "not_run",
+      patch_path: patch,
+    }));
+    expect(rows).toMatchObject(expected);
+  } finally {
+    db.close();
+  }
+});
+
+it("cleans up the new patch if history rejects the run", () => {
+  const first = runFixture("reference");
+  const db = new DatabaseSync(join(home, ".orvia", "history.sqlite"));
+  try {
+    db.exec(`
+      CREATE TRIGGER reject_insert BEFORE INSERT ON runs
+      BEGIN SELECT RAISE(ABORT, 'history write failed'); END
+    `);
+  } finally {
+    db.close();
+  }
+
+  const result = cli("run", "--fixture", "incomplete", description);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain("history write failed");
+  expect(result.stdout).not.toContain("Run ID");
+  expect(readdirSync(join(home, ".orvia", "runs"))).toEqual([first.id]);
+});
+
+it.each([
+  ["run", description],
+  ["run", "--fixture", "../reference", description],
+  ["run", "--fixture", "incomplete", "  "],
+  ["run", "--fixture", "reference", "extra", "argument"],
+  ["status"],
+])("rejects invalid input without creating history (case %#)", (...args) => {
+  const result = cli(...args);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain("Usage:");
+  expect(existsSync(join(home, ".orvia"))).toBe(false);
+});
+
+const book = { id: "book", quantity: 1, priceCents: 500 };
+const pen = { id: "pen", quantity: 2, priceCents: 100 };
+
+it.each([
+  { variant: "baseline", afterReload: [book, pen] },
+  { variant: "incomplete", afterReload: [book, pen] },
+  { variant: "reference", afterReload: [pen] },
+])("checks the $variant cart after removing an item and reloading", async ({ variant, afterReload }) => {
+  let sample = cart;
+  if (variant !== "baseline") {
+    const { patch } = runFixture(variant);
+    const file = join(home, "cart.ts");
+    copyFileSync("fixtures/cart/cart.ts", file);
+    execFileSync("git", ["apply", patch], { cwd: home });
+    sample = await import(pathToFileURL(file).href);
+  }
+
+  const data = new Map([["cart", JSON.stringify([book, pen])]]);
+  const storage = {
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => data.set(key, value),
+  };
+  expect(sample.removeItem(storage, book.id)).toEqual([pen]);
+  expect(sample.loadCart(storage)).toEqual(afterReload);
+});

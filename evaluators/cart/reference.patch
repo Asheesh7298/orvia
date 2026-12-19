@@ -1,0 +1,12 @@
+diff --git a/cart.ts b/cart.ts
+index 99fb1ac..e5fa1fc 100644
+--- a/cart.ts
++++ b/cart.ts
+@@ -13,6 +13,6 @@ export function loadCart(storage: CartStorage): CartItem[] {
+ export function removeItem(storage: CartStorage, id: string): CartItem[] {
+   const items = loadCart(storage);
+   const remaining = items.filter((item) => item.id !== id);
+-  storage.setItem("cart", JSON.stringify(items));
++  storage.setItem("cart", JSON.stringify(remaining));
+   return remaining;
+ }

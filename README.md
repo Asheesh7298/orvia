@@ -1,14 +1,36 @@
 # Orvia
 
-Orvia is a planned TypeScript CLI for choosing one coding agent per task and checking its work locally. The goal is to spend less time and quota on duplicate attempts while keeping the final patch easy to review.
+Orvia is a TypeScript CLI for choosing one coding agent per task and checking its work locally. The goal is to avoid duplicate attempts and give developers a patch they can review.
 
-**Status** — Planning. [Read the architecture and implementation plan](ORVIA_PLAN.md).
+**Current status** — The offline demo works with saved patches. Live agents, routing and automatic verification are planned. [Read the architecture and implementation plan](ORVIA_PLAN.md).
 
-## First demo
+## Run the offline demo
 
-A shopper removes an item from a cart, refreshes the page and sees it return. Orvia will explain which available agent it would use, run that agent in a disposable checkout and verify the fix with a browser test. The report will include the patch, check results and any usage data the agent provides.
+Use Node.js 24.12+ and pnpm 12.21.0 on Linux. Install dependencies once with `pnpm install --frozen-lockfile`. The demo then runs without network access, credentials or model calls.
 
-The first integrations will target Codex, Claude Code and Gemini through Antigravity.
+```bash
+pnpm orvia run --fixture reference "Keep removed cart items out after reload"
+```
+
+The CLI prints a run ID, the simulated provider, verification status and the saved patch path. It leaves the checkout untouched. Read the patch with `cat` using the printed path.
+
+The task description is recorded locally. The `--fixture` flag determines which prewritten patch you get, regardless of the description.
+
+| Fixture | What happens after removing an item |
+| --- | --- |
+| `reference` | The cart saves the remaining items. The removed item stays gone after reload. |
+| `incomplete` | The item disappears from the current view and returns after reload. |
+
+## Check the behavior
+
+Run `pnpm typecheck` and `pnpm test` with Git installed. The tests apply each saved patch to a temporary copy of [the cart](fixtures/cart/cart.ts) and reload the cart from in-memory storage. The original cart deliberately saves the old item list.
+
+The CLI only captures the patch, so each run reports **Verification: not run**. Browser checks will come later.
+
+## Local files
+
+- `~/.orvia/history.sqlite` stores the run ID, timestamp, task description, provider, mode, verification status and patch path.
+- `~/.orvia/runs/<run-id>/changes.patch` contains the patch relative to `fixtures/cart/`.
 
 ## Feedback
 
