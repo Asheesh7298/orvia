@@ -5,11 +5,15 @@ import { isAbsolute, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { Attempt, Task, VerificationResult } from "../types.ts";
 
-export function saveRun(task: Task, attempt: Attempt, verification: VerificationResult) {
+export function storageRoot() {
   const home = homedir();
   if (!isAbsolute(home)) throw new Error("Set HOME to an absolute home directory.");
 
-  const root = join(home, ".orvia");
+  return join(home, ".orvia");
+}
+
+export function saveRun(task: Task, attempt: Attempt, verification: VerificationResult) {
+  const root = storageRoot();
   const id = randomUUID();
   const directory = join(root, "runs", id);
   const patchPath = join(directory, "changes.patch");

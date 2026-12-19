@@ -31,6 +31,10 @@ Run `pnpm typecheck` and `pnpm test` with Git installed. The tests apply each sa
 
 The CLI only captures the patch, so each run reports **Verification: not run**. Browser checks will come later.
 
+## Disposable checkouts
+
+Live edits require a clean Git repository root with a commit. Orvia copies the current commit into a temporary repository without a remote. Ignored files stay behind. The patch includes tracked edits, deletions and new non-ignored files. Orvia removes the temporary copy on completion or handled failure.
+
 ## Local files
 
 Orvia needs an absolute home directory. An empty or relative `HOME` stops the run before Orvia writes any files.
