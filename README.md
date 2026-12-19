@@ -12,7 +12,7 @@ Use Node.js 24.12+ and pnpm 12.21.0 on Linux. Install dependencies once with `pn
 pnpm orvia run --fixture reference "Keep removed cart items out after reload"
 ```
 
-The CLI prints a run ID, the simulated provider, verification status and the saved patch path. It leaves the checkout untouched. Read the patch with `cat` using the printed path.
+After saving both the patch and its history entry, the CLI prints a run ID, the simulated provider, verification status and the saved patch path. It leaves the checkout untouched. Read the patch with `cat` using the printed path.
 
 The task description is recorded locally. Choose exactly one `--fixture` value. It determines which prewritten patch you get, regardless of the description.
 

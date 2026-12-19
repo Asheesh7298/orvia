@@ -62,13 +62,16 @@ it("keeps separate, explicitly simulated records for repeated tasks", () => {
   }
 });
 
-it("cleans up the new patch if history rejects the run", () => {
+it.each([
+  { action: "ABORT, 'history write failed'", error: "history write failed" },
+  { action: "IGNORE", error: "Run was not saved to history" },
+])("cleans up the new patch when SQLite raises $action", ({ action, error }) => {
   const first = runFixture("reference");
   const db = new DatabaseSync(join(home, ".orvia", "history.sqlite"));
   try {
     db.exec(`
       CREATE TRIGGER reject_insert BEFORE INSERT ON runs
-      BEGIN SELECT RAISE(ABORT, 'history write failed'); END
+      BEGIN SELECT RAISE(${action}); END
     `);
   } finally {
     db.close();
@@ -76,7 +79,7 @@ it("cleans up the new patch if history rejects the run", () => {
 
   const result = cli("run", "--fixture", "incomplete", description);
   expect(result.status).toBe(1);
-  expect(result.stderr).toContain("history write failed");
+  expect(result.stderr).toContain(error);
   expect(result.stdout).not.toContain("Run ID");
   expect(readdirSync(join(home, ".orvia", "runs"))).toEqual([first.id]);
 });

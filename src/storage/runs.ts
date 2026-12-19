@@ -31,10 +31,11 @@ export function saveRun(task: Task, attempt: Attempt, verification: Verification
     mkdirSync(directory, { mode: 0o700 });
     try {
       writeFileSync(patchPath, attempt.patch, { flag: "wx", mode: 0o600 });
-      db.prepare(`
+      const { changes } = db.prepare(`
         INSERT INTO runs (id, task, provider, mode, verification, patch_path)
         VALUES (?, ?, ?, ?, ?, ?)
       `).run(id, task.description, attempt.provider, attempt.mode, verification, patchPath);
+      if (changes !== 1) throw new Error("Run was not saved to history.");
     } catch (error) {
       rmSync(directory, { recursive: true, force: true });
       throw error;
