@@ -1,8 +1,8 @@
-# Orvia — Six-day build plan
+# Orvia — Architecture and implementation plan
 
 Orvia is a local TypeScript CLI that chooses one coding agent for a task, verifies the resulting patch and records the outcome. The main question for the demo is whether a developer can get a verified fix with one agent invocation.
 
-**Time budget** — Five days for the MVP and one day for integration and demonstration, at 2–3 hours per day. Assume a Linux development machine, a trusted sample repository and at least one authenticated coding CLI. Use offline fixtures while live access is unavailable.
+**Development setup** — Use a Linux development machine, a trusted sample repository and at least one authenticated coding CLI. Use offline fixtures while live access is unavailable.
 
 ## What ships
 
@@ -27,9 +27,9 @@ orvia usage
 
 The dry run shows available providers, the chosen agent, its selection reason, initial context and limits. A live run returns a patch, verification evidence and usage. The developer reviews the patch before applying it. The original checkout stays untouched.
 
-## Daily schedule
+## Implementation and acceptance criteria
 
-### Day 1 — Build the offline path · 2 hours
+### Build the offline path
 
 - Set up pnpm, Node.js, strict TypeScript, Zod and Vitest. Use Node's built-in CLI argument parsing and a SQLite binding compatible with the installed runtime.
 - Create a minimal cart fixture with a persistence bug. Save a reference patch and an incomplete patch that only hides the item.
@@ -37,7 +37,7 @@ The dry run shows available providers, the chosen agent, its selection reason, i
 
 **Done when** one command runs the fixture provider, saves a patch and shows a run ID without credentials or network access.
 
-### Day 2 — Connect one live coding agent · 3 hours
+### Connect one live coding agent
 
 - Implement `doctor` to detect Git, Docker, Node and installed agent CLIs. Report missing or unverified access separately.
 - Create a disposable checkout from the current commit. Require a clean source tree for the MVP. Capture modifications, deletions and new files. Keep artifacts outside the checkout.
@@ -46,7 +46,7 @@ The dry run shows available providers, the chosen agent, its selection reason, i
 
 **Done when** one configured agent can produce a real patch, cancellation stops the process and the source repository stays clean. Record any account blocker and continue offline.
 
-### Day 3 — Route to one provider · 3 hours
+### Route to one provider
 
 - Add thin adapters for [Claude Code](https://code.claude.com/docs/en/cli-reference) and [Gemini via Antigravity](https://antigravity.google/docs/cli/headless/). Use the same provider contract for detection, execution and usage parsing.
 - Implement the routing rules below. Use file paths and ripgrep matches to assemble a short context summary. Show the selected paths in the dry run.
@@ -54,7 +54,7 @@ The dry run shows available providers, the chosen agent, its selection reason, i
 
 **Done when** a dry run makes zero model calls, a normal run starts exactly one adapter and an unavailable requested provider produces a clear reason.
 
-### Day 4 — Verify the patch · 3 hours
+### Verify the patch
 
 - Apply the patch to a fresh checkout. Reject out-of-scope paths and changes to evaluator-owned checks. Keep the test commands under Orvia's control.
 - Run the sample app and verification in disposable Docker environments with resource limits, no host credentials and no external network during checks. Use a prepared image with dependencies and browser binaries.
@@ -63,7 +63,7 @@ The dry run shows available providers, the chosen agent, its selection reason, i
 
 **Done when** the baseline and incomplete fix fail the reload check, the reference patch passes twice and verification requires zero model calls.
 
-### Day 5 — Add recovery, history and spending controls · 3 hours
+### Add recovery, history and spending controls
 
 - Save runs, attempts, checks and usage in SQLite. Implement `status` and `usage`. Keep patch files and screenshots in a per-run directory.
 - Add an optional single repair attempt. Supply the current patch, the failed assertion and relevant lines. Check the remaining budget before launching it.
@@ -72,12 +72,11 @@ The dry run shows available providers, the chosen agent, its selection reason, i
 
 **MVP gate** — Demonstrate a verified live fix with one provider, a rejected incomplete fix and a stopped run. Confirm the default path never starts a second agent. If live access is blocked, mark the demo as simulated and keep live verification pending.
 
-### Day 6 — Validate integrations and prepare the demo · 2–3 hours
+### Validate integrations and prepare the demo
 
 - Exercise each available adapter on a different small task. Use cart persistence, an empty-state UI change and a quantity boundary fix. Record the exact CLI version, authentication outcome and checks for each.
 - Confirm that a quota error stops cleanly and that a developer can explicitly select a different provider for a subsequent attempt.
 - Document setup, supported providers and known limitations. Prepare a three-minute demonstration showing the routing decision, patch, browser evidence and usage summary.
-- Reserve the last hour for Docker, browser or CLI compatibility issues. Prioritize a reproducible single-provider demo if time runs short.
 
 **Release gate** — A fresh checkout can run the offline demo. Each provider is marked live-verified, fixture-tested or blocked. Only live runs count toward performance history.
 
@@ -108,7 +107,7 @@ flowchart TD
 3. Use local rules to classify UI, logic, documentation and mixed tasks. Choose the user's configured provider preference for that category, then the project default. Log the decision. Use a stable configured order to break ties.
 4. Start with one active task, a five-minute agent timeout, a two-minute verification timeout and zero automatic retries. With `--repair`, allow one additional attempt within a ten-minute total run deadline. Stop on quota or infrastructure errors. Switching providers requires explicit user choice.
 5. Target ₹0 in additional paid services. Use supported personal access within available allowances. Disable paid API fallback by default. Live account eligibility and quotas need confirmation. Keep billed amounts, estimates and subscription usage separate. Display unavailable metrics as unknown.
-6. Store history from day one. Show success counts and elapsed time per provider and task type. Keep history advisory until enough comparable runs exist. A small sample of different tasks cannot establish a provider ranking.
+6. Record each attempt. Show success counts and elapsed time per provider and task type. Keep history advisory until enough comparable runs exist. A small sample of different tasks cannot establish a provider ranking.
 
 The context summary limits what Orvia sends initially. The selected CLI may read more files or make multiple model requests. Measure reported token usage separately from CLI launches. Enforce hard token limits only where the provider supports them.
 
@@ -136,7 +135,7 @@ A failed build blocks dependent checks. Show skipped checks explicitly. Missing 
 | fixtures/cart | Reproducible TypeScript application |
 | evaluators/cart | Independent checks and reference patches |
 
-## After the six-day release
+## Extensions
 
 - **Adaptive routing** — Evaluate historical recommendations on held-out tasks. Track verified fixes, attempts per fix, elapsed time and known spend. Reserve repeated multi-provider comparisons for explicit experiments.
 - **Context optimization** — Add Tree-sitter and dependency indexing if search results are too large or miss important dependencies.

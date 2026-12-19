@@ -2,7 +2,7 @@
 
 Orvia is a planned TypeScript CLI for choosing one coding agent per task and checking its work locally. The goal is to spend less time and quota on duplicate attempts while keeping the final patch easy to review.
 
-**Status** — Planning. The CLI is still to come. [Read the six-day build plan](ORVIA_PLAN.md).
+**Status** — Planning. [Read the architecture and implementation plan](ORVIA_PLAN.md).
 
 ## First demo
 
