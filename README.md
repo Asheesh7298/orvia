@@ -4,6 +4,10 @@ Orvia is a TypeScript CLI for choosing one coding agent per task and checking it
 
 **Current status** — The offline demo works with saved patches. Live agents, routing and automatic verification are planned. [Read the architecture and implementation plan](ORVIA_PLAN.md).
 
+## Check local tools
+
+Run `pnpm orvia doctor` after installation to check Node.js, Git, Docker and coding CLIs. It checks Docker daemon access and Codex login status without sending a task. A detected login does not establish remaining quota.
+
 ## Run the offline demo
 
 Use Node.js 24.12+ and pnpm 12.21.0 on Linux. Install dependencies once with `pnpm install --frozen-lockfile`. The demo then runs without network access, credentials or model calls.

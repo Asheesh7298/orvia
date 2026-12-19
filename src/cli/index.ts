@@ -2,8 +2,9 @@ import { parseArgs } from "node:util";
 import { z } from "zod";
 import { fixtureName, fixtureProvider } from "../providers/fixture.ts";
 import { saveRun } from "../storage/runs.ts";
+import { doctor } from "./doctor.ts";
 
-const usage = 'Usage: pnpm orvia run --fixture <reference|incomplete> "task description"';
+const usage = 'Usage: pnpm orvia doctor\n       pnpm orvia run --fixture <reference|incomplete> "task description"';
 const runArgs = z.object({
   positionals: z.tuple([z.literal("run"), z.string().trim().min(1)]),
   values: z.object({ fixture: z.tuple([fixtureName]) }),
@@ -19,6 +20,11 @@ async function main() {
   });
   if (args.values.help) {
     console.log(usage);
+    return;
+  }
+
+  if (args.positionals.length === 1 && args.positionals[0] === "doctor" && !args.values.fixture) {
+    console.log(doctor());
     return;
   }
 
