@@ -1,19 +1,32 @@
 import { parseArgs } from "node:util";
 import { z } from "zod";
+import { codexProvider } from "../providers/codex.ts";
 import { fixtureName, fixtureProvider } from "../providers/fixture.ts";
 import { saveRun } from "../storage/runs.ts";
 import { doctor } from "./doctor.ts";
 
-const usage = 'Usage: pnpm orvia doctor\n       pnpm orvia run --fixture <reference|incomplete> "task description"';
+const usage = `Usage: pnpm orvia doctor
+       pnpm orvia run --fixture <reference|incomplete> "task description"
+       pnpm orvia run --provider codex --repo <path> [--timeout <seconds>] "task description"`;
+
+const seconds = z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().min(1).max(300));
 const runArgs = z.object({
   positionals: z.tuple([z.literal("run"), z.string().trim().min(1)]),
-  values: z.object({ fixture: z.tuple([fixtureName]) }),
+  values: z.union([
+    z.strictObject({ fixture: z.tuple([fixtureName]) }),
+    z.strictObject({
+      provider: z.tuple([z.literal("codex")]),
+      repo: z.tuple([z.string().trim().min(1)]),
+      timeout: z.tuple([seconds]).optional(),
+    }),
+  ]),
 });
 
 async function main() {
+  const collect = { type: "string", multiple: true } as const;
   const args = parseArgs({
     options: {
-      fixture: { type: "string", multiple: true },
+      fixture: collect, provider: collect, repo: collect, timeout: collect,
       help: { type: "boolean", short: "h" },
     },
     allowPositionals: true,
@@ -23,7 +36,7 @@ async function main() {
     return;
   }
 
-  if (args.positionals.length === 1 && args.positionals[0] === "doctor" && !args.values.fixture) {
+  if (args.positionals.length === 1 && args.positionals[0] === "doctor" && !Object.keys(args.values).length) {
     console.log(doctor());
     return;
   }
@@ -32,8 +45,11 @@ async function main() {
   if (!input.success) throw new Error(usage);
 
   const [, description] = input.data.positionals;
+  const { values } = input.data;
   const task = { description };
-  const provider = fixtureProvider(input.data.values.fixture[0]);
+  const provider = "fixture" in values
+    ? fixtureProvider(values.fixture[0])
+    : codexProvider(values.repo[0], (values.timeout?.[0] ?? 300) * 1000);
   const attempt = await provider.run(task);
   const run = saveRun(task, attempt, "not_run");
 

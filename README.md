@@ -2,47 +2,63 @@
 
 Orvia is a TypeScript CLI for choosing one coding agent per task and checking its work locally. The goal is to avoid duplicate attempts and give developers a patch they can review.
 
-**Current status** — The offline demo works with saved patches. Live agents, routing and automatic verification are planned. [Read the architecture and implementation plan](ORVIA_PLAN.md).
+**Current status** — Run a saved cart example offline or ask Codex for a live patch. Routing and automatic verification are planned. [Read the architecture and implementation plan](ORVIA_PLAN.md).
 
-## Check local tools
+## Setup
 
-Run `pnpm orvia doctor` after installation to check Node.js, Git, Docker and coding CLIs. It checks Docker daemon access and Codex login status without sending a task. A detected login does not establish remaining quota.
+Use Node.js 24.12+ and pnpm 12.21.0 on Linux. Run these commands from the Orvia directory.
+
+```bash
+pnpm install --frozen-lockfile
+pnpm orvia doctor
+```
+
+The diagnostic checks Node.js, Git, Docker and coding CLIs without sending a task. It reports Docker daemon access and Codex login status. An installed CLI may still need authentication. A detected login does not establish remaining quota.
 
 ## Run the offline demo
 
-Use Node.js 24.12+ and pnpm 12.21.0 on Linux. Install dependencies once with `pnpm install --frozen-lockfile`. The demo then runs without network access, credentials or model calls.
+After installation, the demo runs without network access, credentials or model calls.
 
 ```bash
 pnpm orvia run --fixture reference "Keep removed cart items out after reload"
 ```
 
-After saving both the patch and its history entry, the CLI prints a run ID, the simulated provider, verification status and the saved patch path. It leaves the checkout untouched. Read the patch with `cat` using the printed path.
-
-The task description is recorded locally. Choose exactly one `--fixture` value. It determines which prewritten patch you get, regardless of the description.
+Choose exactly one `--fixture` value. It determines which prewritten patch you get, regardless of the description.
 
 | Fixture | What happens after removing an item |
 | --- | --- |
 | `reference` | The cart saves the remaining items. The removed item stays gone after reload. |
 | `incomplete` | The item disappears from the current view and returns after reload. |
 
-## Check the behavior
+## Run Codex on a trusted sample
 
-Run `pnpm typecheck` and `pnpm test` with Git installed. The tests apply each saved patch to a temporary copy of [the cart](fixtures/cart/cart.ts) and reload the cart from in-memory storage. The original cart deliberately saves the old item list. The tests also check that the reference patch keeps the cart empty after removing the final item and reloading.
+Use a separate local Git repository with a clean working tree and at least one commit. Sign in through `codex login` with ChatGPT. Check `codex login status` before running this example. Replace the sample path with your repository root.
 
-The CLI only captures the patch, so each run reports **Verification: not run**. Browser checks will come later.
+```bash
+pnpm orvia run --provider codex --repo /path/to/sample "Fix cart removals after reload"
+```
 
-## Disposable checkouts
+This command sends a task to Codex and can consume your allowance. Orvia requires a detected ChatGPT login, blocks API key logins and omits API keys from the child environment. It launches one `codex exec` process with no automatic retry or fallback. The CLI may make multiple model requests. Keep secrets out of task descriptions and repositories.
 
-The Codex adapter checks for a ChatGPT login and runs `codex exec` in workspace-write mode. It sends the task on standard input and requires a completed JSON event and a successful exit. Orvia discards the event stream and diagnostics. Ctrl+C or a timeout stops the agent process group on Linux.
+- Use Ctrl+C during execution to cancel the agent process group. The default agent timeout is 300 seconds. Set `--timeout` to a whole number from 1 to 300 to shorten it.
+- Orvia copies the current commit into a temporary repository without a remote. Ignored files and installed dependencies stay behind. The agent runs locally with workspace-write permissions. This is intended for trusted samples.
+- Orvia reads [structured Codex events](https://developers.openai.com/codex/noninteractive/) and requires a completed turn, a successful exit and a nonempty diff. It discards the event stream and diagnostics.
+- The patch includes tracked edits, deletions and new non-ignored files. Git output and agent output each have a 16 MiB limit. Orvia removes the temporary copy on completion or handled failure.
 
-Live edits require a clean Git repository root with a commit. Orvia copies the current commit into a temporary repository without a remote. Ignored files stay behind. The patch includes tracked edits, deletions and new non-ignored files. Orvia removes the temporary copy on completion or handled failure.
+## Review a run
 
-## Local files
+After saving the patch and its history entry, the CLI prints a run ID, provider, mode, verification status and patch path. Review the file with `cat` using the printed path. To check whether a live patch applies without changing the source, use `git -C /path/to/sample apply --check /path/to/changes.patch`.
 
-Orvia needs an absolute home directory. An empty or relative `HOME` stops the run before Orvia writes any files.
+The CLI reports **Verification: not run** for both modes. Review and test the proposed changes before applying them. Browser checks will come later.
+
+Orvia needs an absolute home directory. Keep home and temporary directories outside the source repository.
 
 - `~/.orvia/history.sqlite` stores the run ID, timestamp, task description, provider, mode, verification status and patch path.
-- `~/.orvia/runs/<run-id>/changes.patch` contains the patch relative to `fixtures/cart/`.
+- `~/.orvia/runs/<run-id>/changes.patch` is relative to the selected repository root for live runs or `fixtures/cart/` for simulated runs.
+
+## Development checks
+
+Run `pnpm typecheck` and `pnpm test` with Git installed. Tests use temporary repositories and a stand-in CLI, so they require no provider account. Cart tests apply both saved patches and reload from in-memory storage. The original cart deliberately saves the old item list. Only the reference patch keeps removed items gone after reload, including the final item.
 
 ## Feedback
 
