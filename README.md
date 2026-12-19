@@ -33,6 +33,8 @@ The CLI only captures the patch, so each run reports **Verification: not run**. 
 
 ## Disposable checkouts
 
+The Codex adapter checks for a ChatGPT login and runs `codex exec` in workspace-write mode. It sends the task on standard input and requires a completed JSON event and a successful exit. Orvia discards the event stream and diagnostics. Ctrl+C or a timeout stops the agent process group on Linux.
+
 Live edits require a clean Git repository root with a commit. Orvia copies the current commit into a temporary repository without a remote. Ignored files stay behind. The patch includes tracked edits, deletions and new non-ignored files. Orvia removes the temporary copy on completion or handled failure.
 
 ## Local files
