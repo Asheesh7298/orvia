@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { codex } from "../providers/codex.ts";
+import { adapters } from "../providers/index.ts";
 
 export function doctor() {
   const lines = [`Node.js: installed (${process.version})`];
@@ -29,8 +29,8 @@ export function doctor() {
         stdio: "ignore", timeout: 3000, killSignal: "SIGKILL",
       });
       access = info.status === 0 ? ", daemon reachable" : ", daemon unavailable";
-    } else if (command === "codex") {
-      access = `, ${codex.detect().reason}`;
+    } else if (command === "codex" || command === "claude" || command === "agy") {
+      access = `, ${adapters[command === "agy" ? "gemini" : command].detect().reason}`;
     } else if (command !== "git") {
       access = ", access unverified";
     }

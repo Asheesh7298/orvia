@@ -13,7 +13,7 @@ pnpm install --frozen-lockfile
 pnpm orvia doctor
 ```
 
-The diagnostic checks Node.js, Git, Docker and coding CLIs without sending a task. It reports Docker daemon access and Codex login status. An installed CLI may still need authentication. A detected login does not establish remaining quota.
+The diagnostic checks Node.js, Git, Docker and coding CLIs without sending a task. It checks Docker daemon access, Codex and Claude login status, and Gemini availability through Antigravity (`agy usage --json` and `agy models`). An installed CLI may still need authentication. A detected login does not establish remaining quota.
 
 ## Run the offline demo
 
