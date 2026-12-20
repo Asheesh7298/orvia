@@ -42,6 +42,8 @@ A dry run checks access, shows the choice and limits, and lists up to six tracke
 
 Remove `--dry-run` to launch the selected provider. A live run requires `--repo` and can consume your account allowance. Add `--provider codex`, `--provider claude` or `--provider gemini` to request a specific agent.
 
+Orvia checks the source commit again before launching an agent. If HEAD changed while routing, the run stops. Each invocation makes a fresh decision, so a preview does not reserve a provider or quota.
+
 The local router recognizes `ui`, `logic`, `docs` and `mixed` from task wording. An explicit provider takes priority. Otherwise Orvia tries the category preference, the project default and the first eligible provider in local order. An explicit choice that is unavailable stops the run.
 
 Optional `~/.orvia/config.json` settings apply across repositories. The `order` list enables only the providers you name. Remove entries from `quotaBlocked` when their allowance resets.
@@ -55,6 +57,18 @@ Optional `~/.orvia/config.json` settings apply across repositories. The `order` 
 ```
 
 A repository can set `{ "defaultProvider": "codex" }` in `.orvia.json` at its root. A project default cannot enable a locally disabled provider.
+
+## Provider access
+
+| Provider | Eligibility check | Validation |
+| --- | --- | --- |
+| `codex` | `codex login status` reports a ChatGPT login. | Live cart patch recorded before routing was added. The routed command uses a stand-in in tests. |
+| `claude` | [Claude Code account status](https://code.claude.com/docs/en/cli-reference) reports a signed-in first-party Claude account. | Tested with a stand-in. Live access unverified. |
+| `gemini` | [Antigravity usage](https://antigravity.google/docs/cli/commands/usage/) returns a successful account report. Orvia selects the first listed Gemini model excluding orchestrators and pins it for [headless execution](https://antigravity.google/docs/cli/headless/). | Tested with a stand-in. Live access unverified. |
+
+The default order is Codex, Claude Code, then Gemini. All three adapters target file editing. The Gemini adapter uses `agy`, independently of the standalone Gemini CLI. Older CLI versions or unexpected login formats can leave a provider unavailable. A local quota block can exclude an account even when a CLI cannot report its balance.
+
+Each agent runs with a restricted environment. Orvia does not forward provider API keys. Check your account's usage and billing settings before a live run. Token counts come from each CLI's input and output fields. Caching and reasoning may be counted differently by provider.
 
 ## Run Codex on a trusted sample
 

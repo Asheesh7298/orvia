@@ -57,15 +57,16 @@ async function main() {
   if ("fixture" in values) {
     attempt = await fixtureProvider(values.fixture[0]).run(task);
   } else {
-    const { source } = inspectSource(values.repo?.[0] ?? ".");
+    const repository = inspectSource(values.repo?.[0] ?? ".");
     const category = classify(description);
-    const { providers, preference, projectDefault } = candidates(source, category);
+    const { providers, preference, projectDefault } = candidates(repository.source, category);
     for (const { id, access } of providers) {
       console.log(`${id}: ${access.eligible ? "eligible" : "unavailable"} (${access.reason})`);
     }
     const { id, reason, access } = choose(providers, values.provider?.[0], preference, projectDefault);
-    const { paths, search } = context(source, description);
+    const { paths, search } = context(repository.source, description);
     const timeout = values.timeout?.[0] ?? 300;
+    console.log(`Source: ${repository.base.slice(0, 12)}`);
     console.log(`Selected: ${id} (${category}, ${reason})`);
     console.log(`Context (${search}): ${JSON.stringify(paths)}`);
     console.log(`Limits: 1 agent, ${timeout}s timeout, 0 retries`);
@@ -74,7 +75,7 @@ async function main() {
       return;
     }
     route = { category, reason, paths, model: access.model ?? null };
-    attempt = await runLive(adapters[id], access, source, timeout * 1000, task, paths);
+    attempt = await runLive(adapters[id], access, repository, timeout * 1000, task, paths);
   }
 
   const run = saveRun(task, attempt, "not_run", route);

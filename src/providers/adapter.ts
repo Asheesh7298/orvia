@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { z } from "zod";
-import { capturePatch } from "../runner/checkout.ts";
+import { capturePatch, type inspectSource } from "../runner/checkout.ts";
 import { quotaError, runCommand } from "../runner/process.ts";
 import type { Attempt, Task, Usage } from "../types.ts";
 
@@ -69,7 +69,8 @@ export function failedTurn(name: string, event: unknown): never {
 }
 
 export async function runLive(
-  adapter: Adapter, access: Access, repository: string, timeoutMs: number, task: Task, paths: string[],
+  adapter: Adapter, access: Access, repository: ReturnType<typeof inspectSource>,
+  timeoutMs: number, task: Task, paths: string[],
 ): Promise<Attempt> {
   if (!access.eligible) throw new Error(`${adapter.id}: ${access.reason}`);
   const prompt = [
@@ -79,12 +80,12 @@ export async function runLive(
   ].join("\n");
 
   let usage: Usage = { input: null, output: null };
-  const patch = await capturePatch(repository, async (cwd) => {
+  const patch = await capturePatch(repository.source, async (cwd) => {
     const events = await runCommand({
       executable: adapter.executable, env: loginEnv(adapter.executable), cwd, timeoutMs,
       ...adapter.command(prompt, access),
     });
     usage = adapter.parse(events);
-  });
+  }, repository.base);
   return { provider: adapter.id, mode: "live", patch, usage };
 }

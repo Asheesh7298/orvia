@@ -219,3 +219,37 @@ it("filters locally blocked providers and applies the project default", () => {
   expect(result.stdout).toContain("Selected: gemini (ui, project default)");
   expect(existsSync(join(home, "calls"))).toBe(false);
 });
+
+it("fails closed on invalid preferences before launching any agent", () => {
+  configure({ order: ["codex", "codex"] });
+  const result = routed("ok");
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain("Invalid routing configuration");
+  expect(existsSync(join(home, "calls"))).toBe(false);
+});
+
+it("does not let an explicit choice enable a locally disabled provider", () => {
+  configure({ order: ["codex"] });
+  const result = routed("ok", "--provider", "gemini");
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain("disabled in local order");
+  expect(existsSync(join(home, "calls"))).toBe(false);
+});
+
+it("rolls back both records and the new patch if the route cannot be saved", () => {
+  const first = spawnSync(process.execPath, command("ok"), { env, encoding: "utf8" });
+  expect(first.status).toBe(0);
+  const root = join(home, ".orvia");
+  const db = new DatabaseSync(join(root, "history.sqlite"));
+  try {
+    db.exec("CREATE TRIGGER skip BEFORE INSERT ON run_routes BEGIN SELECT RAISE(IGNORE); END");
+    const result = routed("ok");
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("Route was not saved");
+    expect(db.prepare("SELECT id FROM runs").all()).toHaveLength(1);
+    expect(db.prepare("SELECT run_id FROM run_routes").all()).toHaveLength(1);
+    expect(readdirSync(join(root, "runs"))).toHaveLength(1);
+  } finally {
+    db.close();
+  }
+});

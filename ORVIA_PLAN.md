@@ -52,6 +52,8 @@ The dry run shows available providers, the chosen agent, its selection reason, i
 
 ### Route to one provider
 
+**Implemented** — [Preview a decision](README.md#routing-rules) with `--dry-run`. Live runs require an explicit `--repo`. Routing and one-agent execution are covered by offline tests. Claude Code and Gemini still need live validation.
+
 - Add thin adapters for [Claude Code](https://code.claude.com/docs/en/cli-reference) and [Gemini via Antigravity](https://antigravity.google/docs/cli/headless/). Use the same provider contract for detection, execution and usage parsing.
 - Implement the routing rules below. Use file paths and ripgrep matches to assemble a short context summary. Show the selected paths in the dry run.
 - Test provider selection with fake CLI events, including missing usage, malformed output, unavailable providers and an exhausted quota.

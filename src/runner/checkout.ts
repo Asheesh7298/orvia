@@ -48,8 +48,13 @@ export function inspectSource(repository: string) {
   return { source, base };
 }
 
-export async function capturePatch(repository: string, edit: (cwd: string) => Promise<void>) {
+export async function capturePatch(
+  repository: string, edit: (cwd: string) => Promise<void>, expectedBase?: string,
+) {
   const { source, base } = inspectSource(repository);
+  if (expectedBase && expectedBase !== base) {
+    throw new Error("The source commit changed during routing. Run again to refresh the context.");
+  }
   const cwd = mkdtempSync(join(tmpdir(), "orvia-run-"));
   try {
     // Fetch the pinned commit without a shared index, hard links or a configured remote.

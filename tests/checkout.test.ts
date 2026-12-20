@@ -60,3 +60,12 @@ it.each(["failed", "no changes"])("cleans up after an edit with %s", async (reas
   expect(copy).not.toBe("");
   expect(existsSync(copy)).toBe(false);
 });
+
+it("never edits a different commit if HEAD changes during provider selection", async () => {
+  const expected = git(repo, "rev-parse", "HEAD").trim();
+  git(repo, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+    "-c", "core.hooksPath=/dev/null", "commit", "-qs", "--allow-empty", "-m", "test: change the selected commit");
+  const edit = vi.fn();
+  await expect(capturePatch(repo, edit, expected)).rejects.toThrow("changed during routing");
+  expect(edit).not.toHaveBeenCalled();
+});
