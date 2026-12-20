@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { codexAccess } from "../providers/codex.ts";
+import { codex } from "../providers/codex.ts";
 
 export function doctor() {
   const lines = [`Node.js: installed (${process.version})`];
@@ -30,7 +30,7 @@ export function doctor() {
       });
       access = info.status === 0 ? ", daemon reachable" : ", daemon unavailable";
     } else if (command === "codex") {
-      access = `, ${codexAccess()}`;
+      access = `, ${codex.detect().reason}`;
     } else if (command !== "git") {
       access = ", access unverified";
     }

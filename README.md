@@ -43,6 +43,7 @@ This command sends a task to Codex and can consume your allowance. Orvia require
 - Use Ctrl+C during execution to cancel the agent process group. The default agent timeout is 300 seconds. Set `--timeout` to a whole number from 1 to 300 to shorten it.
 - Orvia copies the current commit into a temporary repository without a remote. Ignored files and installed dependencies stay behind. The agent runs locally with workspace-write permissions. This is intended for trusted samples.
 - Orvia reads [structured Codex events](https://developers.openai.com/codex/noninteractive/) and requires a completed turn, a successful exit and a nonempty diff. It discards the event stream and diagnostics.
+- Missing token counts stay unknown. A reported quota error stops execution without launching a second agent.
 - The patch includes tracked edits, deletions and new non-ignored files. Git output and agent output each have a 16 MiB limit. Orvia removes the temporary copy on completion or handled failure.
 
 ## Review a run

@@ -13,10 +13,14 @@ type Command = {
 export function runCommand(command: Command): Promise<string> {
   return new Promise((resolve, reject) => {
     const child = spawn(command.executable, command.args, {
-      cwd: command.cwd, env: command.env, detached: true, stdio: ["pipe", "pipe", "ignore"],
+      cwd: command.cwd, env: command.env, detached: true, stdio: ["pipe", "pipe", "pipe"],
     });
     let failure: Error | undefined;
     let bytes = 0;
+    let diagnostics = "";
+    child.stderr.setEncoding("utf8");
+    child.stderr.on("data", (part: string) => { diagnostics = (diagnostics + part).slice(-8192); });
+    child.stderr.on("error", () => stop("Could not read agent diagnostics."));
     const output: Buffer[] = [];
 
     function stop(message: string) {
@@ -50,9 +54,19 @@ export function runCommand(command: Command): Promise<string> {
       process.off("SIGINT", cancel);
       process.off("SIGTERM", cancel);
       if (failure) return reject(failure);
-      if (code !== 0) return reject(new Error("Agent exited unsuccessfully. Check CLI access and quota."));
-      resolve(Buffer.concat(output).toString("utf8"));
+      const stream = Buffer.concat(output).toString("utf8");
+      if (code !== 0) {
+        return reject(quotaError(diagnostics + "\n" + stream) ??
+          new Error("Agent exited unsuccessfully. Check CLI access and quota."));
+      }
+      resolve(stream);
     });
     child.stdin.end(command.input);
   });
+}
+
+export function quotaError(message: string) {
+  if (/quota[_ -]?(exhausted|exceeded)|rate[_ -]?limit|usage[_ -]?limit|resource_exhausted|insufficient_quota/i.test(message)) {
+    return new Error("Provider quota or rate limit reached. No retry or fallback.");
+  }
 }
