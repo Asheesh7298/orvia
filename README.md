@@ -30,6 +30,22 @@ Choose exactly one `--fixture` value. It determines which prewritten patch you g
 | `reference` | The cart saves the remaining items. The removed item stays gone after reload. |
 | `incomplete` | The item disappears from the current view and returns after reload. |
 
+## Routing rules
+
+The local router recognizes `ui`, `logic`, `docs` and `mixed` from task wording. An explicit provider takes priority. Otherwise Orvia tries the category preference, the project default and the first eligible provider in local order. An explicit choice that is unavailable stops the run.
+
+Optional `~/.orvia/config.json` settings apply across repositories. The `order` list enables only the providers you name. Remove entries from `quotaBlocked` when their allowance resets.
+
+```json
+{
+  "order": ["codex", "claude", "gemini"],
+  "preferences": { "ui": "claude", "logic": "codex", "docs": "gemini" },
+  "quotaBlocked": []
+}
+```
+
+A repository can set `{ "defaultProvider": "codex" }` in `.orvia.json` at its root. A project default cannot enable a locally disabled provider.
+
 ## Run Codex on a trusted sample
 
 Use a separate local Git repository with a clean working tree and at least one commit. Sign in through `codex login` with ChatGPT. Check `codex login status` before running this example. Replace the sample path with your repository root.

@@ -5,7 +5,7 @@ import { homedir, tmpdir } from "node:os";
 import { dirname, join, sep } from "node:path";
 import { storageRoot } from "../storage/runs.ts";
 
-function git(cwd: string, ...args: string[]) {
+export function git(cwd: string, ...args: string[]) {
   const result = spawnSync("git", ["--no-optional-locks", "-c", "core.hooksPath=/dev/null", ...args], {
     cwd, timeout: 30_000, killSignal: "SIGKILL", maxBuffer: 16 * 1024 * 1024,
     env: {
@@ -29,7 +29,7 @@ function requireOutside(source: string, path: string) {
   }
 }
 
-export async function capturePatch(repository: string, edit: (cwd: string) => Promise<void>) {
+export function inspectSource(repository: string) {
   const source = realpathSync(repository);
   if (git(source, "rev-parse", "--show-toplevel") !== source + "\n") {
     throw new Error("Select the root of the Git repository.");
@@ -45,6 +45,11 @@ export async function capturePatch(repository: string, edit: (cwd: string) => Pr
     if (existsSync(path)) requireOutside(source, path);
   }
 
+  return { source, base };
+}
+
+export async function capturePatch(repository: string, edit: (cwd: string) => Promise<void>) {
+  const { source, base } = inspectSource(repository);
   const cwd = mkdtempSync(join(tmpdir(), "orvia-run-"));
   try {
     // Fetch the pinned commit without a shared index, hard links or a configured remote.
