@@ -2,7 +2,7 @@
 
 Orvia is a TypeScript CLI for choosing one coding agent per task and checking its work locally. The goal is to avoid duplicate attempts and give developers a patch they can review.
 
-**Current status** — Run a saved cart example offline or ask Codex for a live patch. Routing and automatic verification are planned. [Read the architecture and implementation plan](ORVIA_PLAN.md).
+**Current status** — Preview a routing decision, ask one local coding CLI for a patch, or run a saved example offline. Automatic verification is planned. [Read the architecture and implementation plan](ORVIA_PLAN.md).
 
 ## Setup
 
@@ -31,6 +31,16 @@ Choose exactly one `--fixture` value. It determines which prewritten patch you g
 | `incomplete` | The item disappears from the current view and returns after reload. |
 
 ## Routing rules
+
+Preview the decision from a clean repository with a commit. Omit `--repo` on a dry run to inspect the current directory.
+
+```bash
+pnpm orvia run --dry-run --repo /path/to/sample "Fix cart removals after reload"
+```
+
+A dry run checks access, shows the choice and limits, and lists up to six tracked paths. It makes no model calls and writes no Orvia history. Account checks can contact the provider. Install ripgrep (`rg`) for content matching. Without it Orvia ranks filenames alone. The prompt includes the selected paths. The agent can still read other files.
+
+Remove `--dry-run` to launch the selected provider. A live run requires `--repo` and can consume your account allowance. Add `--provider codex`, `--provider claude` or `--provider gemini` to request a specific agent.
 
 The local router recognizes `ui`, `logic`, `docs` and `mixed` from task wording. An explicit provider takes priority. Otherwise Orvia tries the category preference, the project default and the first eligible provider in local order. An explicit choice that is unavailable stops the run.
 
@@ -70,7 +80,7 @@ The CLI reports **Verification: not run** for both modes. Review and test the pr
 
 Orvia needs an absolute home directory. Keep home and temporary directories outside the source repository.
 
-- `~/.orvia/history.sqlite` stores the run ID, timestamp, task description, provider, mode, verification status and patch path.
+- `~/.orvia/history.sqlite` stores the run ID, timestamp, task description, provider, mode, verification status and patch path. The `run_routes` table records the category, selection reason, initial paths, pinned model when available and reported input and output tokens for successful live runs.
 - `~/.orvia/runs/<run-id>/changes.patch` is relative to the selected repository root for live runs or `fixtures/cart/` for simulated runs.
 
 ## Development checks

@@ -1,7 +1,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import {
-  existsSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync,
+  existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -132,4 +132,90 @@ it("stops before launching an agent when the source is dirty", () => {
   } finally {
     rmSync(file, { force: true });
   }
+});
+
+function routed(scenario: string, ...options: string[]) {
+  writeFileSync(join(home, "scenario"), scenario);
+  for (const name of ["claude", "agy"]) {
+    symlinkSync(resolve("tests/helpers/fake-provider.ts"), join(home, name));
+  }
+  const args = ["src/cli/index.ts", "run", "--repo", repo, ...options, "Style the button in value.txt"];
+  const result = spawnSync(process.execPath, args, {
+    env: { ...env, ANTHROPIC_API_KEY: "SECRET", GEMINI_API_KEY: "SECRET" }, encoding: "utf8",
+  });
+  expect(result.stdout + result.stderr).not.toContain("SECRET");
+  return result;
+}
+
+function configure(config: unknown) {
+  mkdirSync(join(home, ".orvia"));
+  writeFileSync(join(home, ".orvia", "config.json"), JSON.stringify(config));
+}
+
+it("previews the category preference, paths and limits without execution or history", () => {
+  configure({ preferences: { ui: "claude" } });
+  const result = routed("ok", "--dry-run", "--timeout", "15");
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain("Selected: claude (ui, task category preference)");
+  expect(result.stdout).toContain("value.txt");
+  expect(result.stdout).toContain("15s timeout");
+  expect(existsSync(join(home, "calls"))).toBe(false);
+  expect(readdirSync(join(home, ".orvia"))).toEqual(["config.json"]);
+});
+
+it.each(["claude", "gemini"])("launches only %s and saves the decision and usage", (id) => {
+  configure({ preferences: { ui: id } });
+  const result = routed("ok");
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain(`Provider: ${id} (live)`);
+  const call = JSON.parse(readFileSync(join(home, "calls"), "utf8"));
+  expect(call.input).toContain("value.txt");
+  if (id === "gemini") {
+    expect(JSON.parse(call.input).event).toBe("user");
+    expect(call.args).toContain("gemini-test");
+    expect(result.stdout).toContain("input unknown, output unknown");
+  } else {
+    expect(call.args).toContain("acceptEdits");
+    expect(result.stdout).toContain("input 21, output 0");
+  }
+  const db = new DatabaseSync(join(home, ".orvia", "history.sqlite"), { readOnly: true });
+  try {
+    expect(db.prepare("SELECT * FROM run_routes JOIN runs ON id = run_id").all()).toMatchObject([{
+      provider: id, category: "ui", reason: "task category preference", paths_json: '["value.txt"]',
+      input_tokens: id === "claude" ? 21 : null, output_tokens: id === "claude" ? 0 : null,
+    }]);
+  } finally {
+    db.close();
+  }
+});
+
+it.each([
+  ["api", "claude", "subscription login required"],
+  ["empty", "gemini", "quota exhausted"],
+])("rejects a requested provider with %s access before executing", (scenario, id, message) => {
+  const result = routed(scenario, "--provider", id);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(message);
+  expect(existsSync(join(home, "calls"))).toBe(false);
+});
+
+it.each(["quota", "malformed"])("does not switch providers after %s output", (scenario) => {
+  const result = routed(scenario, "--provider", "claude");
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(scenario === "quota" ? "quota" : "Invalid JSON");
+  expect(readFileSync(join(home, "calls"), "utf8").trim().split("\n")).toHaveLength(1);
+  expect(existsSync(join(home, ".orvia"))).toBe(false);
+});
+
+it("filters locally blocked providers and applies the project default", () => {
+  configure({ quotaBlocked: ["claude"], preferences: { ui: "claude" } });
+  writeFileSync(join(repo, ".orvia.json"), '{"defaultProvider":"gemini"}');
+  git(repo, "add", ".orvia.json");
+  git(repo, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+    "-c", "core.hooksPath=/dev/null", "commit", "-qs", "-m", "test: set project default");
+  const result = routed("ok", "--dry-run");
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain("quota blocked locally");
+  expect(result.stdout).toContain("Selected: gemini (ui, project default)");
+  expect(existsSync(join(home, "calls"))).toBe(false);
 });

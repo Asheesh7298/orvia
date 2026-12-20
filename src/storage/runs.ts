@@ -12,7 +12,14 @@ export function storageRoot() {
   return join(home, ".orvia");
 }
 
-export function saveRun(task: Task, attempt: Attempt, verification: VerificationResult) {
+type Route = {
+  category: string;
+  reason: string;
+  paths: string[];
+  model: string | null;
+};
+
+export function saveRun(task: Task, attempt: Attempt, verification: VerificationResult, route?: Route) {
   const root = storageRoot();
   const id = randomUUID();
   const directory = join(root, "runs", id);
@@ -30,17 +37,37 @@ export function saveRun(task: Task, attempt: Attempt, verification: Verification
         mode TEXT NOT NULL,
         verification TEXT NOT NULL,
         patch_path TEXT NOT NULL
+      ) STRICT;
+      CREATE TABLE IF NOT EXISTS run_routes (
+        run_id TEXT PRIMARY KEY REFERENCES runs(id),
+        category TEXT NOT NULL,
+        reason TEXT NOT NULL,
+        paths_json TEXT NOT NULL,
+        model TEXT,
+        input_tokens INTEGER,
+        output_tokens INTEGER
       ) STRICT
     `);
     mkdirSync(directory, { mode: 0o700 });
     try {
       writeFileSync(patchPath, attempt.patch, { flag: "wx", mode: 0o600 });
+      db.exec("BEGIN IMMEDIATE");
       const { changes } = db.prepare(`
         INSERT INTO runs (id, task, provider, mode, verification, patch_path)
         VALUES (?, ?, ?, ?, ?, ?)
       `).run(id, task.description, attempt.provider, attempt.mode, verification, patchPath);
       if (changes !== 1) throw new Error("Run was not saved to history.");
+      if (route) {
+        const result = db.prepare(`
+          INSERT INTO run_routes (run_id, category, reason, paths_json, model, input_tokens, output_tokens)
+          VALUES (?, ?, ?, ?, ?, ?, ?)
+        `).run(id, route.category, route.reason, JSON.stringify(route.paths), route.model,
+          attempt.usage?.input ?? null, attempt.usage?.output ?? null);
+        if (result.changes !== 1) throw new Error("Route was not saved to history.");
+      }
+      db.exec("COMMIT");
     } catch (error) {
+      if (db.isTransaction) db.exec("ROLLBACK");
       rmSync(directory, { recursive: true, force: true });
       throw error;
     }

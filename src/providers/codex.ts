@@ -1,5 +1,5 @@
-import { blocked, failedTurn, jsonObject, probe, readUsage, runLive, type Adapter } from "./adapter.ts";
-import type { Provider, Usage } from "../types.ts";
+import { blocked, failedTurn, jsonObject, probe, readUsage, type Adapter } from "./adapter.ts";
+import type { Usage } from "../types.ts";
 
 export function checkTurn(stream: string): Usage {
   let usage: Usage | undefined;
@@ -37,7 +37,3 @@ export const codex: Adapter = {
   },
   parse: checkTurn,
 };
-
-export function codexProvider(repository: string, timeoutMs: number): Provider {
-  return { run: (task) => runLive(codex, codex.detect(), repository, timeoutMs, task, []) };
-}
