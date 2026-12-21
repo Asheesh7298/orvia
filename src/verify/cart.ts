@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { git } from "../runner/checkout.ts";
@@ -56,6 +56,8 @@ export async function withCart<T>(patch: string | null, check: (file: string) =>
       throw new PatchRejected("Missing or oversized cart.ts.");
     }
     if (patch !== null && readFileSync(file).equals(source)) throw new PatchRejected("No cart changes.");
+    // The container reader may have a different UID. The parent directory stays private.
+    chmodSync(file, 0o644);
     return await check(file);
   } finally {
     rmSync(cwd, { recursive: true, force: true });

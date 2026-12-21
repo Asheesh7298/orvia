@@ -2,7 +2,7 @@
 
 Orvia is a TypeScript CLI for choosing one coding agent per task and checking its work locally. The goal is to avoid duplicate attempts and give developers a patch they can review.
 
-**Current status** — Preview a routing decision, ask one local coding CLI for a patch, or run a saved example offline. Automatic verification is planned. [Read the architecture and implementation plan](ORVIA_PLAN.md).
+**Current status** — Preview a routing decision, ask one local coding CLI for a patch, or run a saved example offline. For the sample cart, [verify a patch](#verify-the-sample-cart) locally in Docker. [Read the architecture and implementation plan](ORVIA_PLAN.md).
 
 ## Setup
 
@@ -90,16 +90,40 @@ This command sends a task to Codex and can consume your allowance. Orvia require
 
 After saving the patch and its history entry, the CLI prints a run ID, provider, mode, verification status and patch path. Review the file with `cat` using the printed path. To check whether a live patch applies without changing the source, use `git -C /path/to/sample apply --check /path/to/changes.patch`.
 
-The CLI reports **Verification: not run** for both modes. Review and test the proposed changes before applying them. Browser checks will come later.
+By default, Orvia saves the patch and reports **Verification: not run**. Add `--verify` to check the sample cart immediately, or use the run ID to check it later. Review the patch before applying it.
 
 Orvia needs an absolute home directory. Keep home and temporary directories outside the source repository.
 
 - `~/.orvia/history.sqlite` stores the run ID, timestamp, task description, provider, mode, verification status and patch path. The `run_routes` table records the category, selection reason, initial paths, pinned model when available and reported input and output tokens for successful live runs.
 - `~/.orvia/runs/<run-id>/changes.patch` is relative to the selected repository root for live runs or `fixtures/cart/` for simulated runs.
 
+## Verify the sample cart
+
+Build the evaluator image once with Docker running. Building downloads dependencies and Chromium. Repeat the build after changing the evaluator or the sample UI.
+
+```bash
+pnpm prepare:cart
+pnpm orvia verify --fixture reference
+```
+
+The verifier uses fixed browser actions and makes zero model calls. The baseline and incomplete patch both pass the logic checks because they return the correct list immediately. Reloading the page reveals what was actually saved.
+
+| Command | Expected result |
+| --- | --- |
+| `pnpm orvia verify --fixture baseline` | Fails when the notebook returns after reload. |
+| `pnpm orvia verify --fixture incomplete` | Fails the same assertion. |
+| `pnpm orvia verify --fixture reference` | Two pens remain at $2.00 after reload. Removing the final item and reloading leaves an empty cart at $0.00. |
+| `pnpm orvia verify --run <run-id>` | Checks the saved patch against the original sample without launching a coding agent. |
+
+Use `pnpm orvia run --verify --fixture reference "Fix cart persistence"` to capture and check a patch together. For a live run, add `--verify` to the [trusted sample command](#run-codex-on-a-trusted-sample). The sample repository must contain an unchanged copy of `fixtures/cart/cart.ts` at its root. Only the live agent step can consume provider quota.
+
+Each verification writes a fresh `~/.orvia/runs/<run-id>/verification-*/report.json` and saves available PNG screenshots alongside it. SQLite records the latest verdict. A passing check exits with code 0. A rejected patch or failed test exits with code 1. Unavailable infrastructure such as a missing image or browser exits with code 2. Fix the environment and retry with `verify --run` to reuse the patch.
+
 ## Development checks
 
-Build the pinned Linux cart evaluator and Chromium image with `pnpm prepare:cart`. Building requires network access. The image includes strict TypeScript checks, two logic tests and two [e2e](https://e2e.com/docs) browser tests with fixed locators. The separate evaluator dependency lock keeps the offline CLI installation small.
+Run `pnpm test:cart` after preparing the Docker image to reproduce both expected failures and verify the reference twice. This test uses temporary history.
+
+The image includes strict TypeScript checks, two logic tests and two [e2e](https://e2e.com/docs) browser tests with fixed locators. The separate evaluator dependency lock keeps the offline CLI installation small.
 
 The cart evaluator accepts one text patch up to 1 MiB that edits only `cart.ts` relative to the sample root. Orvia starts from a fresh copy of the original cart, applies the patch to a temporary Git index and checks the path and file mode before checkout. This keeps the tests, browser harness and commands under evaluator control.
 

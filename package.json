@@ -10,6 +10,7 @@
     "prepare:cart": "docker build -f evaluators/cart/Dockerfile -t orvia-cart:1 .",
     "orvia": "node src/cli/index.ts",
     "test": "vitest run --exclude 'evaluators/**'",
+    "test:cart": "node tests/cart.integration.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

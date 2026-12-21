@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -75,4 +75,29 @@ export function saveRun(task: Task, attempt: Attempt, verification: Verification
     db.close();
   }
   return { id, patchPath };
+}
+
+export function getRun(id: string) {
+  const root = storageRoot();
+  const history = join(root, "history.sqlite");
+  if (!existsSync(history)) throw new Error("Unknown run.");
+  const db = new DatabaseSync(history, { readOnly: true });
+  try {
+    const row = db.prepare("SELECT provider, mode, patch_path FROM runs WHERE id = ?").get(id);
+    const patchPath = join(root, "runs", id, "changes.patch");
+    if (!row || row.patch_path !== patchPath) throw new Error("Unknown run or invalid patch path.");
+    return { provider: row.provider, mode: row.mode, patchPath };
+  } finally {
+    db.close();
+  }
+}
+
+export function setVerification(id: string, status: VerificationResult) {
+  const db = new DatabaseSync(join(storageRoot(), "history.sqlite"));
+  try {
+    const result = db.prepare("UPDATE runs SET verification = ? WHERE id = ?").run(status, id);
+    if (result.changes !== 1) throw new Error("Verification could not be recorded.");
+  } finally {
+    db.close();
+  }
 }

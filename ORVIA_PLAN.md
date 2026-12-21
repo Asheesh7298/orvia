@@ -6,7 +6,7 @@ Orvia is a local TypeScript CLI that chooses one coding agent for a task, verifi
 
 ## What ships
 
-- A CLI with `doctor`, `run --dry-run`, `run`, `status` and `usage` commands.
+- A CLI with `doctor`, `run --dry-run`, `run`, `verify`, `status` and `usage` commands.
 - A local router that explains its choice before spending quota. Each task goes to one provider.
 - Adapters for Codex, Claude Code and Gemini through Antigravity. Prioritize one complete live path, then validate the others as access permits.
 - A disposable working copy, a reviewable patch and automatic checks selected from the changed files.
@@ -31,7 +31,7 @@ The dry run shows available providers, the chosen agent, its selection reason, i
 
 ### Build the offline path
 
-**Implemented** — [Run the offline demo](README.md#run-the-offline-demo) with either saved cart patch. The CLI records each run as simulated and leaves verification pending.
+**Implemented** — [Run the offline demo](README.md#run-the-offline-demo) with either saved cart patch. The CLI records each run as simulated and saves the patch for optional verification.
 
 - Set up pnpm, Node.js, strict TypeScript, Zod and Vitest. Use Node's built-in CLI argument parsing and a SQLite binding compatible with the installed runtime.
 - Create a minimal cart fixture with a persistence bug. Save a reference patch and an incomplete patch that only hides the item.
@@ -41,7 +41,7 @@ The dry run shows available providers, the chosen agent, its selection reason, i
 
 ### Connect one live coding agent
 
-**Implemented** — [Run Codex on a trusted sample](README.md#run-codex-on-a-trusted-sample) with an explicit repository root. A live run on a clean copy of the cart produced the reference fix and left the source unchanged. The cancellation test uses a stand-in CLI with a child process. Automatic patch verification remains pending.
+**Implemented** — [Run Codex on a trusted sample](README.md#run-codex-on-a-trusted-sample) with an explicit repository root. A live run on a clean copy of the cart produced the reference fix and left the source unchanged. The cancellation test uses a stand-in CLI with a child process. The saved live patch also passed the cart verifier.
 
 - Implement `doctor` to detect Git, Docker, Node and installed agent CLIs. Report missing or unverified access separately.
 - Create a disposable checkout from the current commit. Require a clean source tree for the MVP. Capture modifications, deletions and new files. Keep artifacts outside the checkout.
@@ -61,6 +61,8 @@ The dry run shows available providers, the chosen agent, its selection reason, i
 **Done when** a dry run makes zero model calls, a normal run starts exactly one adapter and an unavailable requested provider produces a clear reason.
 
 ### Verify the patch
+
+**Implemented** — [Verify a fixture or saved run](README.md#verify-the-sample-cart) in Docker. The baseline and incomplete fix failed after reload. The reference patch passed twice with zero model calls. Browser screenshots and assertions are stored with the run.
 
 - Apply the patch to a fresh checkout. Reject out-of-scope paths and changes to evaluator-owned checks. Keep the test commands under Orvia's control.
 - Run the sample app and verification in disposable Docker environments with resource limits, no host credentials and no external network during checks. Use a prepared image with dependencies and browser binaries.
