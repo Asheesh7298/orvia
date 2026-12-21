@@ -103,6 +103,8 @@ Build the pinned Linux cart evaluator and Chromium image with `pnpm prepare:cart
 
 The cart evaluator accepts one text patch up to 1 MiB that edits only `cart.ts` relative to the sample root. Orvia starts from a fresh copy of the original cart, applies the patch to a temporary Git index and checks the path and file mode before checkout. This keeps the tests, browser harness and commands under evaluator control.
 
+Each stage runs in a separate disposable container with external networking disabled, a read-only filesystem, temporary scratch space, two CPUs, 1 GiB of memory and a 256-process limit. Only the candidate file is mounted, read-only. A two-minute deadline covers the checks. A failed type check skips both dependent checks. Missing evidence or an unavailable tool cannot produce a pass.
+
 To reproduce the sample bug locally, run `node evaluators/cart/server.ts` and open `http://127.0.0.1:4271` in a fresh browser profile. Remove the notebook and reload. The buggy cart saves the previous list, so the notebook returns.
 
 Run `pnpm typecheck` and `pnpm test` with Git installed. Tests use temporary repositories and a stand-in CLI, so they require no provider account. Cart tests apply both saved patches and reload from in-memory storage. The original cart deliberately saves the old item list. Only the reference patch keeps removed items gone after reload, including the final item.
