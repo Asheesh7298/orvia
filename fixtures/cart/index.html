@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your cart · Field Notes Supply</title>
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; color: #163e38; background: #f5f4ed; font: 16px/1.5 system-ui, sans-serif }
+    main { width: min(610px, 94%); margin: 8vh auto; padding: clamp(18px, 5vw, 44px); background: white;
+           border: 1px solid #deded1; border-radius: 16px; box-shadow: 0 12px 36px #163e380a }
+    small { letter-spacing: .18em; font-weight: 700; color: #9c4622 }
+    h1 { margin: 10px 0 28px; font: 42px Georgia, serif; letter-spacing: -1px }
+    ul { padding: 0; margin: 0; list-style: none }
+    li, footer { display: flex; align-items: center; gap: 14px; border-top: 1px solid #deded1; padding: 22px 0 }
+    strong { flex: 1 }
+    span { font-size: 15px; color: #526761 }
+    button { color: #9c4622; text-decoration: underline; background: none; border: 0; cursor: pointer;
+             font: inherit; font-size: 14px; padding: 6px 0 }
+    footer { justify-content: space-between; font-size: 21px; font-weight: 650; padding-bottom: 0 }
+    @media (max-width: 450px) { li { gap: 8px; flex-wrap: wrap } strong { min-width: 100% } }
+  </style>
+</head>
+<body>
+  <main>
+    <small>FIELD NOTES SUPPLY</small>
+    <h1>Your cart</h1>
+    <ul aria-label="Cart items"></ul>
+    <p hidden>Your cart is empty.</p>
+    <footer>Total <output data-testid="total"></output></footer>
+  </main>
+  <script type="module" src="/main.ts"></script>
+</body>
+</html>

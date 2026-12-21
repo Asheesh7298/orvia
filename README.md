@@ -99,6 +99,8 @@ Orvia needs an absolute home directory. Keep home and temporary directories outs
 
 ## Development checks
 
+To reproduce the sample bug locally, run `node evaluators/cart/server.ts` and open `http://127.0.0.1:4271` in a fresh browser profile. Remove the notebook and reload. The buggy cart saves the previous list, so the notebook returns.
+
 Run `pnpm typecheck` and `pnpm test` with Git installed. Tests use temporary repositories and a stand-in CLI, so they require no provider account. Cart tests apply both saved patches and reload from in-memory storage. The original cart deliberately saves the old item list. Only the reference patch keeps removed items gone after reload, including the final item.
 
 ## Feedback
