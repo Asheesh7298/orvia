@@ -7,8 +7,9 @@
     "node": ">=24.12.0"
   },
   "scripts": {
+    "prepare:cart": "docker build -f evaluators/cart/Dockerfile -t orvia-cart:1 .",
     "orvia": "node src/cli/index.ts",
-    "test": "vitest run",
+    "test": "vitest run --exclude 'evaluators/**'",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
