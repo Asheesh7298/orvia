@@ -89,7 +89,7 @@ async function main() {
     attempt = await runLive(adapters[id], access, repository, timeout * 1000, task, paths);
   }
 
-  const run = saveRun(task, attempt, "not_run", route);
+  const run = saveRun(task, attempt, route);
   console.log(`Run ID: ${run.id}`);
   console.log(`Provider: ${attempt.provider} (${attempt.mode})`);
   if (attempt.usage) {
@@ -97,7 +97,7 @@ async function main() {
     console.log(`Reported tokens: input ${input ?? "unknown"}, output ${output ?? "unknown"}`);
   }
   console.log(`Patch: ${run.patchPath}`);
-  if (values.verify) await verifySaved(run.id, run.patchPath);
+  if (values.verify) await verifySaved(run);
   else console.log("Verification: not run");
 }
 

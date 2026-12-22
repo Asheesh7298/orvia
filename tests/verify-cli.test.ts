@@ -67,3 +67,23 @@ it("rejects unrelated repositories before checking providers", () => {
   expect(result.stderr).toContain("Cart verification requires");
   expect(result.stdout).toBe("");
 });
+
+it("imports old runs once and keeps every verification with its checks", () => {
+  const first = cli("verify", "--fixture", "incomplete");
+  expect(first.status).toBe(2);
+  const db = new DatabaseSync(join(home, ".orvia", "history.sqlite"));
+  try {
+    const id = String(db.prepare("SELECT id FROM runs").get()?.id);
+    db.exec(`DROP TABLE checks; DROP TABLE verifications; DROP TABLE attempts; PRAGMA user_version = 0;
+      INSERT INTO run_routes VALUES ('${id}', 'logic', 'test', '[]', NULL, 11, NULL)`);
+    for (let n = 0; n < 2; n++) expect(cli("verify", "--run", id).status).toBe(2);
+    expect(db.prepare("SELECT * FROM attempts").all()).toMatchObject([
+      { number: 1, input_tokens: 11, output_tokens: null, elapsed_ms: null },
+    ]);
+    expect(db.prepare("SELECT * FROM verifications WHERE verdict = 'unavailable'").all()).toHaveLength(2);
+    expect(db.prepare("SELECT * FROM checks WHERE attempt = 1").all()).toHaveLength(8);
+    expect(db.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
+  } finally {
+    db.close();
+  }
+});

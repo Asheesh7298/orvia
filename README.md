@@ -95,6 +95,7 @@ By default, Orvia saves the patch and reports **Verification: not run**. Add `--
 Orvia needs an absolute home directory. Keep home and temporary directories outside the source repository.
 
 - `~/.orvia/history.sqlite` stores the run ID, timestamp, task description, provider, mode, verification status and patch path. The `run_routes` table records the category, selection reason, initial paths, pinned model when available and reported input and output tokens for successful live runs.
+- On first use, existing runs become first attempts. New checks, outcomes, durations and evidence directories are stored for each verification. Earlier screenshots stay on disk.
 - `~/.orvia/runs/<run-id>/changes.patch` is relative to the selected repository root for live runs or `fixtures/cart/` for simulated runs.
 
 ## Verify the sample cart

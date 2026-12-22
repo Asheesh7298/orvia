@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { z } from "zod";
 import { fixtureName, fixtureProvider } from "../providers/fixture.ts";
-import { getRun, saveRun, setVerification } from "../storage/runs.ts";
+import { getRun, saveRun, recordVerification, type Saved } from "../storage/runs.ts";
 import { verifyCart } from "../verify/index.ts";
 
 const selection = z.union([
@@ -22,25 +22,27 @@ export async function verifyCommand(values: unknown, usage: string) {
     const attempt = name === "baseline"
       ? { mode: "simulated" as const, provider: "fixture:baseline", patch: "" }
       : await fixtureProvider(name).run(task);
-    id = saveRun(task, attempt, "not_run").id;
+    id = saveRun(task, attempt).id;
   }
   const run = getRun(id);
   console.log(`Run ID: ${id}`);
   console.log(`Provider: ${run.provider} (${run.mode})`);
   if (run.provider !== "fixture:baseline") console.log(`Patch: ${run.patchPath}`);
-  await verifySaved(id, run.patchPath, run.provider === "fixture:baseline");
+  await verifySaved(run, run.provider === "fixture:baseline");
 }
 
-export async function verifySaved(id: string, path: string, baseline = false) {
+export async function verifySaved(run: Saved, baseline = false) {
+  const started = performance.now();
+  const path = run.patchPath;
   const patch = readFileSync(path, "utf8");
   if (baseline && patch !== "") throw new Error("Baseline run must have no changes.");
   const directory = mkdtempSync(join(dirname(path), "verification-"));
   const report = await verifyCart(baseline ? null : patch, directory);
   if (readFileSync(path, "utf8") !== patch) {
-    setVerification(id, "unavailable");
+    recordVerification(run, directory, Math.round(performance.now() - started), { ...report, status: "unavailable" });
     throw new Error("Patch changed during verification. Run the checks again.");
   }
-  setVerification(id, report.status);
+  recordVerification(run, directory, Math.round(performance.now() - started), report);
   for (const check of report.checks) {
     console.log(`${check.name}: ${check.status}`);
     if (check.detail) console.log(check.detail);
