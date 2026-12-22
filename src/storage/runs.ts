@@ -16,31 +16,37 @@ type Route = {
 
 export type Saved = { id: string; number: number; patchPath: string };
 
-export function saveRun(task: Task, attempt: Attempt, route?: Route) {
+export function saveRun(task: Task, attempt: Attempt) {
+  return createRun(task, attempt.provider, attempt.patch);
+}
+
+export function startLive(task: Task, provider: string, route: Route) {
+  return createRun(task, provider, undefined, route);
+}
+
+function createRun(task: Task, provider: string, patch?: string, route?: Route) {
   const id = randomUUID();
   const directory = join(storageRoot(), "runs", id);
   const patchPath = join(directory, "changes.patch");
-  const input = attempt.usage?.input ?? null;
-  const output = attempt.usage?.output ?? null;
   mkdirSync(join(storageRoot(), "runs"), { recursive: true, mode: 0o700 });
   mkdirSync(directory, { mode: 0o700 });
   try {
-    writeFileSync(patchPath, attempt.patch, { flag: "wx", mode: 0o600 });
+    if (patch !== undefined) writeFileSync(patchPath, patch, { flag: "wx", mode: 0o600 });
     history(db => {
       const { changes } = db.prepare(`
         INSERT INTO runs (id, task, provider, mode, verification, patch_path)
         VALUES (?, ?, ?, ?, 'not_run', ?)
-      `).run(id, task.description, attempt.provider, attempt.mode, patchPath);
+      `).run(id, task.description, provider, route ? "live" : "simulated", patchPath);
       if (changes !== 1) throw new Error("Run was not saved to history.");
       if (route) {
         const result = db.prepare(`
-          INSERT INTO run_routes (run_id, category, reason, paths_json, model, input_tokens, output_tokens)
-          VALUES (?, ?, ?, ?, ?, ?, ?)
-        `).run(id, route.category, route.reason, JSON.stringify(route.paths), route.model, input, output);
+          INSERT INTO run_routes (run_id, category, reason, paths_json, model)
+          VALUES (?, ?, ?, ?, ?)
+        `).run(id, route.category, route.reason, JSON.stringify(route.paths), route.model);
         if (result.changes !== 1) throw new Error("Route was not saved to history.");
       }
-      db.prepare(`INSERT INTO attempts (run_id, number, state, patch_path, input_tokens, output_tokens)
-        VALUES (?, 1, 'captured', ?, ?, ?)`).run(id, patchPath, input, output);
+      db.prepare(`INSERT INTO attempts (run_id, number, state, patch_path)
+        VALUES (?, 1, ?, ?)`).run(id, route ? "running" : "captured", patchPath);
     });
   } catch (error) {
     rmSync(directory, { recursive: true, force: true });

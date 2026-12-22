@@ -6,7 +6,9 @@ import { adapters } from "../providers/index.ts";
 import { context } from "../router/context.ts";
 import { candidates, choose, classify } from "../router/route.ts";
 import { inspectSource } from "../runner/checkout.ts";
-import { saveRun } from "../storage/runs.ts";
+import { withSlot } from "../storage/active.ts";
+import { captureAttempt } from "../storage/attempts.ts";
+import { saveRun, startLive, type Saved } from "../storage/runs.ts";
 import { requireCart } from "../verify/cart.ts";
 import { verifyCommand, verifySaved } from "./verify.ts";
 import { doctor } from "./doctor.ts";
@@ -62,10 +64,14 @@ async function main() {
   const [, description] = input.data.positionals;
   const { values } = input.data;
   const task = { description };
-  let attempt;
-  let route;
   if ("fixture" in values) {
-    attempt = await fixtureProvider(values.fixture[0]).run(task);
+    const attempt = await fixtureProvider(values.fixture[0]).run(task);
+    return withSlot(async () => {
+      const run = saveRun(task, attempt);
+      console.log(`Run ID: ${run.id}`);
+      console.log(`Provider: ${attempt.provider} (simulated)`);
+      await showPatch(run, !!values.verify);
+    });
   } else {
     const repository = inspectSource(values.repo?.[0] ?? ".");
     if (values.verify) requireCart(repository.source, repository.base);
@@ -85,19 +91,23 @@ async function main() {
       console.log("Dry run: no agent launched, no run saved.");
       return;
     }
-    route = { category, reason, paths, model: access.model ?? null };
-    attempt = await runLive(adapters[id], access, repository, timeout * 1000, task, paths);
+    const route = { category, reason, paths, model: access.model ?? null };
+    return withSlot(async () => {
+      const run = startLive(task, id, route);
+      console.log(`Run ID: ${run.id}`);
+      console.log(`Provider: ${id} (live)`);
+      const attempt = await captureAttempt(run, () =>
+        runLive(adapters[id], access, repository, timeout * 1000, task, paths));
+      const { input, output } = attempt.usage ?? {};
+      console.log(`Reported tokens: input ${input ?? "unknown"}, output ${output ?? "unknown"}`);
+      await showPatch(run, !!values.verify);
+    });
   }
+}
 
-  const run = saveRun(task, attempt, route);
-  console.log(`Run ID: ${run.id}`);
-  console.log(`Provider: ${attempt.provider} (${attempt.mode})`);
-  if (attempt.usage) {
-    const { input, output } = attempt.usage;
-    console.log(`Reported tokens: input ${input ?? "unknown"}, output ${output ?? "unknown"}`);
-  }
+async function showPatch(run: Saved, verify: boolean) {
   console.log(`Patch: ${run.patchPath}`);
-  if (values.verify) await verifySaved(run);
+  if (verify) await verifySaved(run);
   else console.log("Verification: not run");
 }
 

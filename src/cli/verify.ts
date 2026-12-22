@@ -1,8 +1,10 @@
-import { mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { z } from "zod";
 import { fixtureName, fixtureProvider } from "../providers/fixture.ts";
 import { getRun, saveRun, recordVerification, type Saved } from "../storage/runs.ts";
+import { historyPath } from "../storage/database.ts";
+import { withSlot } from "../storage/active.ts";
 import { verifyCart } from "../verify/index.ts";
 
 const selection = z.union([
@@ -13,11 +15,16 @@ const selection = z.union([
 export async function verifyCommand(values: unknown, usage: string) {
   const parsed = selection.safeParse(values);
   if (!parsed.success) throw new Error(usage);
+  if ("run" in parsed.data && !existsSync(historyPath())) throw new Error("Unknown run.");
+  return withSlot(() => verifySelection(parsed.data));
+}
+
+async function verifySelection(values: z.infer<typeof selection>) {
   let id;
-  if ("run" in parsed.data) {
-    id = parsed.data.run[0];
+  if ("run" in values) {
+    id = values.run[0];
   } else {
-    const name = parsed.data.fixture[0];
+    const name = values.fixture[0];
     const task = { description: `Verify cart fixture: ${name}` };
     const attempt = name === "baseline"
       ? { mode: "simulated" as const, provider: "fixture:baseline", patch: "" }

@@ -1,5 +1,13 @@
 import { spawn } from "node:child_process";
 
+export class AgentStop extends Error {
+  readonly state: "timeout" | "cancelled" | "quota";
+  constructor(state: AgentStop["state"], message: string) {
+    super(message);
+    this.state = state;
+  }
+}
+
 type Command = {
   executable: string;
   args: string[];
@@ -23,9 +31,9 @@ export function runCommand(command: Command): Promise<string> {
     child.stderr.on("error", () => stop("Could not read agent diagnostics."));
     const output: Buffer[] = [];
 
-    function stop(message: string) {
+    function stop(message: string, state?: AgentStop["state"]) {
       if (failure) return;
-      failure = new Error(message);
+      failure = state ? new AgentStop(state, message) : new Error(message);
       if (!child.pid) return;
       try {
         process.kill(-child.pid, "SIGKILL");
@@ -37,10 +45,10 @@ export function runCommand(command: Command): Promise<string> {
       }
     }
 
-    const cancel = () => stop("Agent run cancelled.");
+    const cancel = () => stop("Agent run cancelled.", "cancelled");
     process.on("SIGINT", cancel);
     process.on("SIGTERM", cancel);
-    const timer = setTimeout(() => stop("Agent timed out."), command.timeoutMs);
+    const timer = setTimeout(() => stop("Agent timed out.", "timeout"), command.timeoutMs);
     child.on("error", () => stop("Could not start the agent."));
     child.stdin.on("error", () => stop("Could not deliver the task to the agent."));
     child.stdout.on("error", () => stop("Could not read agent output."));
@@ -67,6 +75,6 @@ export function runCommand(command: Command): Promise<string> {
 
 export function quotaError(message: string) {
   if (/quota[_ -]?(exhausted|exceeded)|rate[_ -]?limit|usage[_ -]?limit|resource_exhausted|insufficient_quota/i.test(message)) {
-    return new Error("Provider quota or rate limit reached. No retry or fallback.");
+    return new AgentStop("quota", "Provider quota or rate limit reached. No retry or fallback.");
   }
 }

@@ -87,3 +87,18 @@ it("imports old runs once and keeps every verification with its checks", () => {
     db.close();
   }
 });
+
+it("recovers a renamed patch after a crash before the SQLite update", () => {
+  const result = cli("run", "--fixture", "reference", "Recover this patch");
+  const id = /^Run ID: (.+)$/m.exec(result.stdout)?.[1];
+  if (!id) throw new Error(result.stderr);
+  const db = new DatabaseSync(join(home, ".orvia", "history.sqlite"));
+  try {
+    db.exec("UPDATE attempts SET state = 'running'");
+    const resumed = cli("verify", "--run", id);
+    expect(resumed.stdout).toContain("patch: passed");
+    expect(db.prepare("SELECT state FROM attempts").all()).toEqual([{ state: "captured" }]);
+  } finally {
+    db.close();
+  }
+});

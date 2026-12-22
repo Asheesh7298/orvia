@@ -92,6 +92,8 @@ After saving the patch and its history entry, the CLI prints a run ID, provider,
 
 By default, Orvia saves the patch and reports **Verification: not run**. Add `--verify` to check the sample cart immediately, or use the run ID to check it later. Review the patch before applying it.
 
+Orvia permits one active run or verification per home. It records the selected provider and attempt before launching the CLI. A timeout, cancellation, quota stop or failed turn keeps its own outcome. Orvia writes a complete patch before publishing its path. After a crash, use `verify --run <run-id>` to recover a saved patch without repeating the agent call.
+
 Orvia needs an absolute home directory. Keep home and temporary directories outside the source repository.
 
 - `~/.orvia/history.sqlite` stores the run ID, timestamp, task description, provider, mode, verification status and patch path. The `run_routes` table records the category, selection reason, initial paths, pinned model when available and reported input and output tokens for successful live runs.

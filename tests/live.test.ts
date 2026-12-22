@@ -32,6 +32,19 @@ afterEach(() => {
   }
 });
 
+function expectStopped(state: string) {
+  const path = join(home, ".orvia", "history.sqlite");
+  const db = new DatabaseSync(path, { readOnly: true });
+  try {
+    const rows = db.prepare("SELECT * FROM attempts").all();
+    expect(rows).toMatchObject([{ number: 1, state, elapsed_ms: expect.any(Number) }]);
+    expect(existsSync(String(rows[0]?.patch_path))).toBe(false);
+    expect(readFileSync(path).includes("SECRET")).toBe(false);
+  } finally {
+    db.close();
+  }
+}
+
 const task = "Edit value.txt; $(echo literal)";
 function command(scenario: string, ...options: string[]) {
   writeFileSync(join(home, "scenario"), scenario);
@@ -78,8 +91,12 @@ it.each([
   expect(result.status).toBe(1);
   expect(result.stderr).toContain(error);
   expect(result.stdout + result.stderr).not.toContain("SECRET");
-  expect(existsSync(join(home, ".orvia"))).toBe(false);
-  if (scenario === "blocked") expect(existsSync(join(home, "calls"))).toBe(false);
+  if (scenario === "blocked") {
+    expect(existsSync(join(home, "calls"))).toBe(false);
+    expect(existsSync(join(home, ".orvia"))).toBe(false);
+  } else {
+    expectStopped(scenario === "wait" ? "timeout" : "failed");
+  }
 });
 
 it("cancels the agent and its subprocess on Ctrl+C", async () => {
@@ -89,6 +106,9 @@ it("cancels the agent and its subprocess on Ctrl+C", async () => {
   cli.stderr.on("data", (chunk) => { stderr += chunk; });
   const pids = join(home, "pids");
   await vi.waitFor(() => expect(existsSync(pids)).toBe(true), { timeout: 2500 });
+  const duplicate = spawnSync(process.execPath, command("ok"), { env, encoding: "utf8" });
+  expect(duplicate.stderr).toContain("Another Orvia task is active");
+  expect(readFileSync(join(home, "calls"), "utf8").trim().split("\n")).toHaveLength(1);
   cli.kill("SIGINT");
   expect(await closed).toEqual([1, null]);
   expect(stderr).toContain("cancelled");
@@ -98,7 +118,7 @@ it("cancels the agent and its subprocess on Ctrl+C", async () => {
       if (existsSync(path)) expect(readFileSync(path, "utf8")).toMatch(/^State:\s+Z/m);
     });
   }
-  expect(existsSync(join(home, ".orvia"))).toBe(false);
+  expectStopped("cancelled");
 });
 
 it.each([["--fixture", "reference"], ["--timeout", "301"], ["--provider", "codex"]])(
@@ -204,7 +224,7 @@ it.each(["quota", "malformed"])("does not switch providers after %s output", (sc
   expect(result.status).toBe(1);
   expect(result.stderr).toContain(scenario === "quota" ? "quota" : "Invalid JSON");
   expect(readFileSync(join(home, "calls"), "utf8").trim().split("\n")).toHaveLength(1);
-  expect(existsSync(join(home, ".orvia"))).toBe(false);
+  expectStopped(scenario === "quota" ? "quota" : "failed");
 });
 
 it("filters locally blocked providers and applies the project default", () => {
