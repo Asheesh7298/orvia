@@ -2,7 +2,7 @@
 
 Orvia is a TypeScript CLI for choosing one coding agent per task and checking its work locally. The goal is to avoid duplicate attempts and give developers a patch they can review.
 
-**Current status** — Preview a routing decision, ask one local coding CLI for a patch, or run a saved example offline. For the sample cart, [verify a patch](#verify-the-sample-cart) locally in Docker. [Read the architecture and implementation plan](ORVIA_PLAN.md).
+**Current status** — Preview a routing decision, ask one local coding CLI for a patch, or run a saved example offline. For the sample cart, [verify a patch](#verify-the-sample-cart) in Docker, [inspect usage](#inspect-history-and-usage) or [allow one repair](#allow-one-repair). [Read the architecture and implementation plan](ORVIA_PLAN.md).
 
 ## Setup
 
@@ -96,7 +96,7 @@ Orvia permits one active run or verification per home. It records the selected p
 
 Orvia needs an absolute home directory. Keep home and temporary directories outside the source repository.
 
-- `~/.orvia/history.sqlite` stores the run ID, timestamp, task description, provider, mode, verification status and patch path. The `run_routes` table records the category, selection reason, initial paths, pinned model when available and reported input and output tokens for the first live attempt when available.
+- `~/.orvia/history.sqlite` stores the run ID, timestamp, task description, provider, mode, verification status and patch path. The `run_routes` table records the category, selection reason, initial paths, pinned model and first-attempt token counts when available.
 - On first use, existing runs become first attempts. New checks, outcomes, durations and evidence directories are stored for each verification. Earlier screenshots stay on disk.
 - `~/.orvia/runs/<run-id>/changes.patch` is relative to the selected repository root for live runs or `fixtures/cart/` for simulated runs.
 
@@ -149,7 +149,7 @@ Orvia sends the failed check, a short source excerpt and the current patch to th
 
 ## Development checks
 
-Run `pnpm test:cart` after preparing the Docker image to reproduce both expected failures and verify the reference twice. This test uses temporary history.
+Run `pnpm test:cart` after preparing the Docker image to reproduce both expected failures and verify the reference twice. Run `pnpm test:recovery` to exercise the default path, one repair, timeout and interrupted patch capture with a stand-in coding CLI and real browser checks. Both tests use temporary history. See the [redacted cart demo report](docs/cart-demo.md).
 
 The image includes strict TypeScript checks, two logic tests and two [e2e](https://e2e.com/docs) browser tests with fixed locators. The separate evaluator dependency lock keeps the offline CLI installation small.
 

@@ -71,7 +71,9 @@ function usage(db: DatabaseSync, id: string | null) {
     GROUP BY provider, kind ORDER BY provider, kind`).all(id, id);
   if (!groups.length) return console.log("No live attempts. Simulated runs are excluded.");
   for (const g of groups) {
-    console.log(`${g.provider} / ${g.kind}: ${g.passed}/${g.runs} verified, ${g.attempts} attempts, ${g.repairs} repairs`);
+    const attempts = g.attempts === 1 ? "1 attempt" : `${g.attempts} attempts`;
+    const repairs = g.repairs === 1 ? "1 repair" : `${g.repairs} repairs`;
+    console.log(`${g.provider} / ${g.kind}: ${g.passed}/${g.runs} verified, ${attempts}, ${repairs}`);
     console.log(`  Attempt time: ${metric(g.elapsed, g.missing_time, "ms")}`);
     console.log(`  Reported tokens: input ${metric(g.inputs, g.missing_input)}, output ${metric(g.outputs, g.missing_output)}`);
   }

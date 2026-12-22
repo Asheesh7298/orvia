@@ -59,7 +59,7 @@ it("provides the failed patch, assertion and source to the same agent exactly on
   expect(log[1].input).toContain("function removeItem");
   expect(log[1].source).not.toContain("storage.setItem");
   expect(readFileSync(join(dirname(first), "repair.patch"), "utf8")).toContain("JSON.stringify(remaining)");
-  expect(cli("usage").stdout).toContain("0/1 verified, 2 attempts, 1 repairs");
+  expect(cli("usage").stdout).toContain("0/1 verified, 2 attempts, 1 repair");
   expect(cli("usage").stdout).toContain("input 40, output 0");
   expect(cli("verify", "--run", id).stdout).toContain("repair.patch");
   expect(calls()).toHaveLength(2);

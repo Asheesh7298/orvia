@@ -11,6 +11,7 @@
     "orvia": "node src/cli/index.ts",
     "test": "vitest run --exclude 'evaluators/**'",
     "test:cart": "node tests/cart.integration.ts",
+    "test:recovery": "node tests/recovery.integration.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

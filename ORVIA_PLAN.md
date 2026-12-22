@@ -15,14 +15,14 @@ Orvia is a local TypeScript CLI that chooses one coding agent for a task, verifi
 
 ## First user journey
 
-A shopper removes an item, refreshes the page and sees the item return. The developer runs these planned commands from the sample repository.
+A shopper removes an item, refreshes the page and sees the item return. After preparing the Docker image, run these commands from Orvia with a trusted sample repository. The live command can use provider allowance.
 
 ```bash
-orvia doctor
-orvia run --dry-run "Fix cart removals persisting incorrectly after reload"
-orvia run "Fix cart removals persisting incorrectly after reload"
-orvia status
-orvia usage
+pnpm orvia doctor
+pnpm orvia run --dry-run --repo /path/to/sample --verify "Keep removed cart items out after reload"
+pnpm orvia run --repo /path/to/sample --verify "Keep removed cart items out after reload"
+pnpm orvia status
+pnpm orvia usage
 ```
 
 The dry run shows available providers, the chosen agent, its selection reason, initial context and limits. A live run returns a patch, verification evidence and usage. The developer reviews the patch before applying it. The original checkout stays untouched.
@@ -72,6 +72,8 @@ The dry run shows available providers, the chosen agent, its selection reason, i
 **Done when** the baseline and incomplete fix fail the reload check, the reference patch passes twice and verification requires zero model calls.
 
 ### Add recovery, history and spending controls
+
+**Implemented** — [Inspect attempts and usage](README.md#inspect-history-and-usage), resume verification or [opt into one repair](README.md#allow-one-repair). The [redacted cart demo](docs/cart-demo.md) covers a saved live fix, an incomplete fix and a stopped run. Repair and cancellation used a stand-in coding CLI.
 
 - Save runs, attempts, checks and usage in SQLite. Implement `status` and `usage`. Keep patch files and screenshots in a per-run directory.
 - Add an optional single repair attempt. Supply the current patch, the failed assertion and relevant lines. Check the remaining budget before launching it.
