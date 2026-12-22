@@ -100,6 +100,17 @@ Orvia needs an absolute home directory. Keep home and temporary directories outs
 - On first use, existing runs become first attempts. New checks, outcomes, durations and evidence directories are stored for each verification. Earlier screenshots stay on disk.
 - `~/.orvia/runs/<run-id>/changes.patch` is relative to the selected repository root for live runs or `fixtures/cart/` for simulated runs.
 
+## Inspect history and usage
+
+```bash
+pnpm orvia status
+pnpm orvia usage
+```
+
+Add `--run <run-id>` to either command to inspect one run. Neither command launches a provider. Status shows the latest run, its attempts and their most recent checks, plus up to nine earlier run IDs. It omits task descriptions and raw provider messages.
+
+Usage groups live runs by provider and task category. It counts each verified run once and reports attempt time separately from verification time. A partial total lists how many attempts lack that metric. A reported zero is preserved. Older runs can lack routing, timing or usage data. Billed amounts, cost estimates and remaining quota are unknown.
+
 ## Verify the sample cart
 
 Build the evaluator image once with Docker running. Building downloads dependencies and Chromium. Repeat the build after changing the evaluator or the sample UI.

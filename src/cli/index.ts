@@ -12,8 +12,11 @@ import { saveRun, startLive, type Saved } from "../storage/runs.ts";
 import { requireCart } from "../verify/cart.ts";
 import { verifyCommand, verifySaved } from "./verify.ts";
 import { doctor } from "./doctor.ts";
+import { historyCommand } from "./history.ts";
 
 const usage = `Usage: pnpm orvia doctor
+       pnpm orvia status [--run <id>]
+       pnpm orvia usage [--run <id>]
        pnpm orvia verify --fixture <baseline|reference|incomplete>
        pnpm orvia verify --run <id>
        pnpm orvia run [--verify] --fixture <reference|incomplete> "task description"
@@ -52,6 +55,11 @@ async function main() {
   if (args.positionals.length === 1 && args.positionals[0] === "doctor" && !Object.keys(args.values).length) {
     console.log(doctor());
     return;
+  }
+
+  const [name] = args.positionals;
+  if (args.positionals.length === 1 && (name === "status" || name === "usage")) {
+    return historyCommand(name, args.values, usage);
   }
 
   if (args.positionals.length === 1 && args.positionals[0] === "verify") {

@@ -44,3 +44,14 @@ export async function withSlot<T>(work: () => Promise<T>) {
     lock.close();
   }
 }
+
+// A reader can reconcile a crashed writer, but must never interrupt a live one.
+export function recoverIfIdle() {
+  const lock = acquire();
+  if (!lock) return;
+  try {
+    recover();
+  } finally {
+    lock.close();
+  }
+}

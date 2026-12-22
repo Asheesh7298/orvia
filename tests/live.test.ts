@@ -273,3 +273,21 @@ it("rolls back both records and the new patch if the route cannot be saved", () 
     db.close();
   }
 });
+
+it("distinguishes reported zero from missing usage and counts stopped attempts", () => {
+  const live = routed("ok", "--provider", "claude");
+  const id = /^Run ID: (.+)$/m.exec(live.stdout)?.[1];
+  if (!id) throw new Error(live.stderr);
+  const query = (...args: string[]) =>
+    spawnSync(process.execPath, ["src/cli/index.ts", ...args], { env, encoding: "utf8" });
+  const status = query("status", "--run", id);
+  expect(status.stdout).toContain("Tokens: input 21, output 0");
+  writeFileSync(join(home, "scenario"), "quota");
+  expect(query("run", "--repo", repo, "--provider", "claude", "Change the UI").status).toBe(1);
+  expect(query("status").stdout).toContain("Attempt 1: quota");
+  const total = query("usage");
+  expect(total.stdout).toContain("claude / ui: 0/2 verified, 2 attempts, 0 repairs");
+  expect(total.stdout).toContain("input 21 known (1 unknown), output 0 known (1 unknown)");
+  expect(query("usage", "--run", id).stdout).toContain("input 21, output 0");
+  expect(readFileSync(join(home, "calls"), "utf8").trim().split("\n")).toHaveLength(2);
+});

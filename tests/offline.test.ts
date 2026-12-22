@@ -91,7 +91,8 @@ it.each([
   ["run", "--fixture", "../reference", description],
   ["run", "--fixture", "incomplete", "  "],
   ["run", "--fixture", "reference", "extra", "argument"],
-  ["status"],
+  ["status", "--run", "bad"],
+  ["usage", "--fixture", "reference"],
 ])("rejects invalid input without creating history (case %#)", (...args) => {
   const result = cli(...args);
   expect(result.status).toBe(1);
@@ -153,4 +154,20 @@ it("keeps the reference cart empty after the last item is removed and reloaded",
   expect(sample.loadCart(storage)).toEqual([pen]);
   expect(sample.removeItem(storage, pen.id)).toEqual([]);
   expect(sample.loadCart(storage)).toEqual([]);
+});
+
+it("reads history without launching a provider or counting fixtures as usage", () => {
+  expect(cli("status").stdout).toContain("No runs recorded");
+  expect(cli("usage").stdout).toContain("No runs recorded");
+  expect(existsSync(join(home, ".orvia"))).toBe(false);
+  const first = runFixture("reference");
+  const second = runFixture("incomplete");
+  const latest = cli("status");
+  expect(latest.stdout).toContain(`Run ID: ${second.id}`);
+  expect(latest.stdout).toContain(first.id);
+  const selected = cli("status", "--run", first.id);
+  expect(selected.stdout).toContain("Attempt 1: captured");
+  expect(selected.stdout).toContain(first.patch);
+  expect(selected.stdout).not.toContain(second.id);
+  expect(cli("usage", "--run", first.id).stdout).toContain("Simulated runs are excluded");
 });
