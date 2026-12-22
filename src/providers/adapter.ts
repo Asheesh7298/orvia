@@ -1,3 +1,7 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { agentTime } from "../runner/budget.ts";
+import type { Repair } from "../runner/repair.ts";
 import { spawnSync } from "node:child_process";
 import { z } from "zod";
 import { capturePatch, type inspectSource } from "../runner/checkout.ts";
@@ -68,24 +72,37 @@ export function failedTurn(name: string, event: unknown): never {
   throw quotaError(JSON.stringify(event)) ?? new Error(`${name} reported a failed turn.`);
 }
 
+export type LiveOptions = {
+  access: Access;
+  repository: ReturnType<typeof inspectSource>;
+  task: Task;
+  paths: string[];
+  timeout: number;
+  deadline: number;
+};
+
 export async function runLive(
-  adapter: Adapter, access: Access, repository: ReturnType<typeof inspectSource>,
-  timeoutMs: number, task: Task, paths: string[],
+  adapter: Adapter, options: LiveOptions, onUsage: (usage: Usage) => void, repair?: Repair,
 ): Promise<Attempt> {
+  const { access, repository, task, paths, timeout, deadline } = options;
   if (!access.eligible) throw new Error(`${adapter.id}: ${access.reason}`);
   const prompt = [
     "Edit files in the current checkout to complete this task. Do not commit or push.",
     ...(paths.length ? [`Suggested paths: ${JSON.stringify(paths)}`] : []),
     task.description,
+    ...(repair ? [repair.prompt] : []),
   ].join("\n");
 
   let usage: Usage = { input: null, output: null };
   const patch = await capturePatch(repository.source, async (cwd) => {
+    if (repair) writeFileSync(join(cwd, "cart.ts"), repair.source);
     const events = await runCommand({
-      executable: adapter.executable, env: loginEnv(adapter.executable), cwd, timeoutMs,
+      executable: adapter.executable, env: loginEnv(adapter.executable), cwd,
+      timeoutMs: agentTime(timeout, deadline),
       ...adapter.command(prompt, access),
     });
     usage = adapter.parse(events);
+    onUsage(usage);
   }, repository.base);
   return { provider: adapter.id, mode: "live", patch, usage };
 }

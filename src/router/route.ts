@@ -35,10 +35,10 @@ function readConfig<T>(path: string, schema: z.ZodType<T>): T {
 
 export type Candidate = { id: ProviderId; access: Access };
 
-export function candidates(repo: string, kind: Category) {
+export function candidates(repo: string, kind: Category, only?: ProviderId) {
   const config = readConfig(join(storageRoot(), "config.json"), configSchema);
   const project = readConfig(join(repo, ".orvia.json"), projectSchema);
-  const order = [...new Set([...config.order, ...providerId.options])];
+  const order = only ? [only] : [...new Set([...config.order, ...providerId.options])];
   const providers = order.map((id) => {
     if (!config.order.includes(id)) return { id, access: blocked("disabled in local order") };
     if (config.quotaBlocked.includes(id)) return { id, access: blocked("quota blocked locally") };

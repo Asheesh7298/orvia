@@ -9,7 +9,7 @@ export const maxPatchBytes = 1024 * 1024;
 export class PatchRejected extends Error {}
 
 export function requireCart(repo: string, base: string) {
-  if (git(repo, "ls-tree", "--name-only", base, "--", "cart.ts") !== "cart.ts\n" ||
+  if (!git(repo, "ls-tree", base, "--", "cart.ts").startsWith("100644 blob ") ||
       git(repo, "show", `${base}:cart.ts`) !== readFileSync(original, "utf8")) {
     throw new Error("Cart verification requires the original fixtures/cart/cart.ts at the repository root.");
   }

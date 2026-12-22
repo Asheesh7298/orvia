@@ -88,7 +88,7 @@ This command sends a task to Codex and can consume your allowance. Orvia require
 
 ## Review a run
 
-After saving the patch and its history entry, the CLI prints a run ID, provider, mode, verification status and patch path. Review the file with `cat` using the printed path. To check whether a live patch applies without changing the source, use `git -C /path/to/sample apply --check /path/to/changes.patch`.
+The CLI prints a run ID and provider before live execution. A captured patch has a path and verification status. Review the file with `cat` using the printed path. To check whether a live patch applies without changing the source, use `git -C /path/to/sample apply --check /path/to/changes.patch`.
 
 By default, Orvia saves the patch and reports **Verification: not run**. Add `--verify` to check the sample cart immediately, or use the run ID to check it later. Review the patch before applying it.
 
@@ -96,7 +96,7 @@ Orvia permits one active run or verification per home. It records the selected p
 
 Orvia needs an absolute home directory. Keep home and temporary directories outside the source repository.
 
-- `~/.orvia/history.sqlite` stores the run ID, timestamp, task description, provider, mode, verification status and patch path. The `run_routes` table records the category, selection reason, initial paths, pinned model when available and reported input and output tokens for successful live runs.
+- `~/.orvia/history.sqlite` stores the run ID, timestamp, task description, provider, mode, verification status and patch path. The `run_routes` table records the category, selection reason, initial paths, pinned model when available and reported input and output tokens for the first live attempt when available.
 - On first use, existing runs become first attempts. New checks, outcomes, durations and evidence directories are stored for each verification. Earlier screenshots stay on disk.
 - `~/.orvia/runs/<run-id>/changes.patch` is relative to the selected repository root for live runs or `fixtures/cart/` for simulated runs.
 
@@ -129,9 +129,23 @@ The verifier uses fixed browser actions and makes zero model calls. The baseline
 | `pnpm orvia verify --fixture reference` | Two pens remain at $2.00 after reload. Removing the final item and reloading leaves an empty cart at $0.00. |
 | `pnpm orvia verify --run <run-id>` | Checks the saved patch against the original sample without launching a coding agent. |
 
-Use `pnpm orvia run --verify --fixture reference "Fix cart persistence"` to capture and check a patch together. For a live run, add `--verify` to the [trusted sample command](#run-codex-on-a-trusted-sample). The sample repository must contain an unchanged copy of `fixtures/cart/cart.ts` at its root. Only the live agent step can consume provider quota.
+Use `pnpm orvia run --verify --fixture reference "Fix cart persistence"` to capture and check a patch together. For a live run, add `--verify` to the [trusted sample command](#run-codex-on-a-trusted-sample). The sample repository must contain an unchanged copy of `fixtures/cart/cart.ts` at its root. Only live agent invocations can consume provider quota.
 
 Each verification writes a fresh `~/.orvia/runs/<run-id>/verification-*/report.json` and saves available PNG screenshots alongside it. SQLite records the latest verdict. A passing check exits with code 0. A rejected patch or failed test exits with code 1. Unavailable infrastructure such as a missing image or browser exits with code 2. Fix the environment and retry with `verify --run` to reuse the patch.
+
+## Allow one repair
+
+For a trusted sample cart, `--repair` includes verification and permits **one more invocation of the same provider**. Both attempts can consume account allowance. Preview the limits before removing `--dry-run`.
+
+```bash
+pnpm orvia run --dry-run --repair --repo /path/to/sample "Keep removed cart items out after reload"
+```
+
+Orvia sends the failed check, a short source excerpt and the current patch to the original provider. The second checkout starts with that patch applied. Both `changes.patch` and `repair.patch` are complete diffs against the same source commit. Review or apply just one. If the repair stops before capturing a patch, the original remains available. `verify --run` checks the most recent captured patch and never requests a repair.
+
+- Only an in-scope patch with a failed code check and diagnostic can trigger repair. Patches over 16 KiB remain reviewable but skip repair to bound prompt size.
+- Access and local quota blocks are checked again. Infrastructure failures, cancellation, timeout and provider errors stop the run. Duplicate repair requests are rejected.
+- The run budget is ten minutes including checks. Each invocation is limited to the smaller of `--timeout` and the remaining budget after reserving two minutes for verification. Cleanup can take additional time. These controls limit time and invocations. They cannot guarantee a token or currency ceiling.
 
 ## Development checks
 
