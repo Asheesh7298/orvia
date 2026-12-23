@@ -102,3 +102,14 @@ it("recovers a renamed patch after a crash before the SQLite update", () => {
     db.close();
   }
 });
+
+it("keeps a fresh unavailable demo check separate from the recorded pass and live totals", () => {
+  const result = cli("demo", "--verify");
+  expect(result.status, result.stderr).toBe(2);
+  expect(result.stdout).toContain("Recorded checks:");
+  expect(result.stdout).toContain("Fresh verification");
+  expect(result.stdout).toContain("Provider: fixture:reference (simulated)");
+  expect(result.stdout).toContain("Verification: unavailable");
+  expect(cli("usage").stdout).toContain("No live attempts");
+  expect(cli("status").stdout).toContain("Verification: unavailable");
+});

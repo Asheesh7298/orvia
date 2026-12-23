@@ -17,7 +17,11 @@ The diagnostic reports local tool versions and checks access without sending a c
 
 ## Run the offline demo
 
-After installation, the demo runs without network access, credentials or model calls.
+Run `pnpm orvia demo` to replay a recorded cart fix. The router uses the recorded access results and prints the matching patch, screenshot paths and original usage. After installation this needs no network, credentials or Docker and writes no history.
+
+Add `--verify` after [preparing the Docker image](#verify-the-sample-cart) to check the same patch again. This creates a separate simulated run, excluded from live usage.
+
+To save a prewritten patch without replaying the routing decision, run the fixture directly.
 
 ```bash
 pnpm orvia run --fixture reference "Keep removed cart items out after reload"

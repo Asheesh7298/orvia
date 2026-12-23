@@ -5,6 +5,7 @@ import { fixtureName, fixtureProvider } from "../providers/fixture.ts";
 import { getRun, saveRun, recordVerification, type Saved } from "../storage/runs.ts";
 import { historyPath } from "../storage/database.ts";
 import { withSlot } from "../storage/active.ts";
+import type { Task, Attempt } from "../types.ts";
 import { verifyCart } from "../verify/index.ts";
 
 const selection = z.union([
@@ -36,6 +37,17 @@ async function verifySelection(values: z.infer<typeof selection>) {
   console.log(`Provider: ${run.provider} (${run.mode})`);
   if (run.provider !== "fixture:baseline") console.log(`Patch: ${run.patchPath}`);
   await verifySaved(run, run.provider === "fixture:baseline");
+}
+
+export async function saveFixture(task: Task, attempt: Attempt, verify: boolean) {
+  return withSlot(async () => {
+    const run = saveRun(task, attempt);
+    console.log(`Run ID: ${run.id}`);
+    console.log(`Provider: ${attempt.provider} (simulated)`);
+    console.log(`Patch: ${run.patchPath}`);
+    if (verify) await verifySaved(run);
+    else console.log("Verification: not run");
+  });
 }
 
 export async function verifySaved(run: Saved, baseline = false, deadline = Infinity) {

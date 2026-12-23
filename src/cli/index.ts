@@ -8,13 +8,13 @@ import { inspectSource } from "../runner/checkout.ts";
 import { withSlot } from "../storage/active.ts";
 import { runLimit } from "../runner/budget.ts";
 import { runSelected } from "./live.ts";
-import { saveRun } from "../storage/runs.ts";
 import { requireCart } from "../verify/cart.ts";
-import { verifyCommand, verifySaved } from "./verify.ts";
+import { verifyCommand, saveFixture } from "./verify.ts";
 import { doctor } from "./doctor.ts";
 import { historyCommand } from "./history.ts";
 
 const usage = `Usage: pnpm orvia doctor
+       pnpm orvia demo [--verify]
        pnpm orvia status [--run <id>]
        pnpm orvia usage [--run <id>]
        pnpm orvia verify --fixture <baseline|reference|incomplete>
@@ -59,6 +59,12 @@ async function main() {
   }
 
   const [name] = args.positionals;
+  if (args.positionals.length === 1 && name === "demo") {
+    const options = z.strictObject({ verify: z.boolean().optional() }).safeParse(args.values);
+    if (!options.success) throw new Error(usage);
+    const { demo } = await import("./demo.ts");
+    return demo(!!options.data.verify);
+  }
   if (args.positionals.length === 1 && (name === "status" || name === "usage")) {
     return historyCommand(name, args.values, usage);
   }
@@ -75,14 +81,7 @@ async function main() {
   const task = { description };
   if ("fixture" in values) {
     const attempt = await fixtureProvider(values.fixture[0]).run(task);
-    return withSlot(async () => {
-      const run = saveRun(task, attempt);
-      console.log(`Run ID: ${run.id}`);
-      console.log(`Provider: ${attempt.provider} (simulated)`);
-      console.log(`Patch: ${run.patchPath}`);
-      if (values.verify) await verifySaved(run);
-      else console.log("Verification: not run");
-    });
+    return saveFixture(task, attempt, !!values.verify);
   } else {
     const repair = !!values.repair;
     const verify = !!values.verify || repair;

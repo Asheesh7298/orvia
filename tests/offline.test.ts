@@ -171,3 +171,28 @@ it("reads history without launching a provider or counting fixtures as usage", (
   expect(selected.stdout).not.toContain(second.id);
   expect(cli("usage", "--run", first.id).stdout).toContain("Simulated runs are excluded");
 });
+
+it("replays the recorded decision without executables, configuration or history writes", () => {
+  const result = spawnSync(process.execPath, ["src/cli/index.ts", "demo"], {
+    env: { HOME: home, PATH: home }, encoding: "utf8",
+  });
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain("Offline replay");
+  expect(result.stdout).toContain("Selected: codex (logic, first eligible in configured order)");
+  expect(result.stdout).toContain(readFileSync("evaluators/cart/reference.patch", "utf8").trimEnd());
+  expect(result.stdout).toContain("Recorded checks: patch passed, typecheck passed, logic passed, browser passed");
+  expect(result.stdout).toContain("docs/demo/after-reload.png");
+  expect(result.stdout).toContain("docs/demo/last-item.png");
+  expect(result.stdout).toContain("34570 input tokens, 314 output tokens");
+  expect(result.stdout).toContain("Browser model calls: 0");
+  expect(readdirSync(home)).toEqual([]);
+});
+
+it.each([["--provider", "codex"], ["--repair"], ["--repo", "."], ["extra"]])(
+  "does not accept live options or extra arguments for a demo (case %#)", (...args) => {
+    const result = cli("demo", ...args);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("Usage:");
+    expect(existsSync(join(home, ".orvia"))).toBe(false);
+  },
+);
