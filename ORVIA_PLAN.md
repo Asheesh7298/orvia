@@ -6,7 +6,7 @@ Orvia is a local TypeScript CLI that chooses one coding agent for a task, verifi
 
 ## What ships
 
-- A CLI with `doctor`, `run --dry-run`, `run`, `verify`, `status` and `usage` commands.
+- A CLI with `doctor`, `demo`, `run --dry-run`, `run`, `verify`, `status` and `usage` commands.
 - A local router that explains its choice before spending quota. Each task goes to one provider.
 - Adapters for Codex, Claude Code and Gemini through Antigravity. Prioritize one complete live path, then validate the others as access permits.
 - A disposable working copy, a reviewable patch and automatic checks selected from the changed files.
@@ -83,6 +83,8 @@ The dry run shows available providers, the chosen agent, its selection reason, i
 **MVP gate** — Demonstrate a verified live fix with one provider, a rejected incomplete fix and a stopped run. Confirm the default path never starts a second agent. If live access is blocked, mark the demo as simulated and keep live verification pending.
 
 ### Validate integrations and prepare the demo
+
+**Implemented** — [Replay the recorded run](docs/demo/README.md) with `pnpm orvia demo`. Codex passed live verification. Claude Code and Gemini passed stand-in exercises with live access blocked. The [validation report](docs/integrations.md) records versions, access and the explicit provider switch after a simulated quota stop.
 
 - Exercise each available adapter on a different small task. Use cart persistence, an empty-state UI change and a quantity boundary fix. Record the exact CLI version, authentication outcome and checks for each.
 - Confirm that a quota error stops cleanly and that a developer can explicitly select a different provider for a subsequent attempt.

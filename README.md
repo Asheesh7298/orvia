@@ -2,7 +2,7 @@
 
 Orvia is a TypeScript CLI for choosing one coding agent per task and checking its work locally. The goal is to avoid duplicate attempts and give developers a patch they can review.
 
-**Current status** — Preview a routing decision, ask one local coding CLI for a patch, or run a saved example offline. For the sample cart, [verify a patch](#verify-the-sample-cart) in Docker, [inspect usage](#inspect-history-and-usage) or [allow one repair](#allow-one-repair). [Read the architecture and implementation plan](ORVIA_PLAN.md).
+[Run the three-minute demo](docs/demo/README.md) · [Provider validation](docs/integrations.md) · [Architecture and plan](ORVIA_PLAN.md)
 
 ## Setup
 
@@ -10,14 +10,14 @@ Use Node.js 24.12+ and pnpm 12.21.0 on Linux. Run these commands from the Orvia 
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm orvia doctor
+pnpm orvia demo
 ```
 
-The diagnostic reports local tool versions and checks access without sending a coding task. An unrecognized version prints as `unknown` so raw CLI banners stay private. It checks Docker daemon access, Codex and Claude login status, and Gemini availability through Antigravity (`agy usage --json` and `agy models`). An installed CLI may still need authentication. A detected login does not establish remaining quota.
+For an optional local setup check, run `pnpm orvia doctor`. It reports tool versions, Docker daemon access, Codex and Claude login status, and Gemini availability through Antigravity. It can contact providers to check account access without sending a coding task. Unrecognized versions appear as `unknown` to keep raw CLI output private. A login does not establish remaining quota.
 
 ## Run the offline demo
 
-Run `pnpm orvia demo` to replay a recorded cart fix. The router uses the recorded access results and prints the matching patch, screenshot paths and original usage. After installation this needs no network, credentials or Docker and writes no history.
+The `demo` command replays a recorded cart fix. The router uses the recorded access results and prints the matching patch, screenshot paths and original usage. After installation this needs no network, credentials or Docker and writes no history.
 
 Add `--verify` after [preparing the Docker image](#verify-the-sample-cart) to check the same patch again. This creates a separate simulated run, excluded from live usage.
 
