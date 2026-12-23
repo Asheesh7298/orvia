@@ -60,11 +60,13 @@ A repository can set `{ "defaultProvider": "codex" }` in `.orvia.json` at its ro
 
 ## Provider access
 
+See the [provider validation report](docs/integrations.md) for observed versions, tasks, checks and known limitations.
+
 | Provider | Eligibility check | Validation |
 | --- | --- | --- |
-| `codex` | `codex login status` reports a ChatGPT login. | Live cart patch recorded before routing was added. The routed command uses a stand-in in tests. |
-| `claude` | [Claude Code account status](https://code.claude.com/docs/en/cli-reference) reports a signed-in first-party Claude account. | Tested with a stand-in. Live access unverified. |
-| `gemini` | [Antigravity usage](https://antigravity.google/docs/cli/commands/usage/) returns a successful account report. Orvia selects the first listed Gemini model excluding orchestrators and pins it for [headless execution](https://antigravity.google/docs/cli/headless/). | Tested with a stand-in. Live access unverified. |
+| `codex` | `codex login status` reports a ChatGPT login. | Live-verified with routing and Docker checks. |
+| `claude` | [Claude Code account status](https://code.claude.com/docs/en/cli-reference) reports a signed-in first-party Claude account. | Fixture-tested. Live check blocked by signed-out account. |
+| `gemini` | [Antigravity usage](https://antigravity.google/docs/cli/commands/usage/) returns a successful account report. Orvia selects the first listed Gemini model excluding orchestrators and pins it for [headless execution](https://antigravity.google/docs/cli/headless/). | Fixture-tested. Live check blocked by missing `agy`. |
 
 The default order is Codex, Claude Code, then Gemini. All three adapters target file editing. The Gemini adapter uses `agy`, independently of the standalone Gemini CLI. Older CLI versions or unexpected login formats can leave a provider unavailable. A local quota block can exclude an account even when a CLI cannot report its balance.
 
