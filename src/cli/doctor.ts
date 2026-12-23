@@ -1,5 +1,12 @@
 import { spawnSync } from "node:child_process";
+import { probe } from "../providers/adapter.ts";
 import { adapters } from "../providers/index.ts";
+
+// Keep banners, account names and diagnostic output out of copyable reports.
+function versionNumber(output: string) {
+  const first = output.trim().split(/\r?\n/, 1)[0];
+  return first?.match(/(?:^|\s)v?(\d{1,6}\.\d{1,6}\.\d{1,6}(?:-(?:rc|beta|alpha)\.?\d+)?)(?=[\s,)]|$)/i)?.[1];
+}
 
 export function doctor() {
   const lines = [`Node.js: installed (${process.version})`];
@@ -11,14 +18,12 @@ export function doctor() {
     ["Antigravity", "agy"],
     ["Gemini CLI", "gemini"],
   ] as const) {
-    const version = spawnSync(command, ["--version"], {
-      stdio: "ignore", timeout: 3000, killSignal: "SIGKILL",
-    });
-    if (version.error && "code" in version.error && version.error.code === "ENOENT") {
+    const version = probe(command, ["--version"]);
+    if (version.missing) {
       lines.push(`${label}: missing`);
       continue;
     }
-    if (version.status !== 0) {
+    if (!version.ok) {
       lines.push(`${label}: version check failed`);
       continue;
     }
@@ -34,7 +39,8 @@ export function doctor() {
     } else if (command !== "git") {
       access = ", access unverified";
     }
-    lines.push(`${label}: installed${access}`);
+    const number = versionNumber(version.stdout || version.stderr) ?? "unknown";
+    lines.push(`${label}: installed${access}, version ${number}`);
   }
   return lines.join("\n");
 }
