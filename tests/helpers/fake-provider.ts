@@ -17,7 +17,19 @@ if (args.includes("auth")) {
   const input = readFileSync(0, "utf8");
   appendFileSync(file("calls"), JSON.stringify({ args, input }) + "\n");
   if (process.env.ANTHROPIC_API_KEY || process.env.GEMINI_API_KEY) process.exit(2);
-  writeFileSync("value.txt", "edited\n");
+  if (scenario === "cart") {
+    if (args.includes("-p") && input.includes("index.html")) {
+      const html = readFileSync("index.html", "utf8");
+      writeFileSync("index.html", html.replace("Your cart is empty.", "Your cart is empty. Add a product to start."));
+    } else if (args.includes("gemini-test") && JSON.parse(input).message.content.includes("quantity.ts")) {
+      const source = readFileSync("quantity.ts", "utf8");
+      writeFileSync("quantity.ts", source.replace("return qty - 1", "return Math.max(0, qty - 1)"));
+    } else {
+      process.exit(2);
+    }
+  } else {
+    writeFileSync("value.txt", "edited\n");
+  }
   if (scenario === "malformed") console.log("SECRET broken output");
   else if (scenario === "quota") print({ type: "result", is_error: true, error: "SECRET quota exceeded" });
   else if (args.includes("-p")) {
