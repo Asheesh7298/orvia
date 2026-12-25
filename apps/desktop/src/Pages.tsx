@@ -1,6 +1,7 @@
-import { useState } from "react";
-import { ArrowRight, Check, CheckCheck, Circle, GitPullRequest, MessageSquare, Moon, Sun } from "lucide-react";
-import { agents, isActive, needsAttention } from "./data";
+import { useEffect, useState } from "react";
+import { ArrowRight, Check, CheckCheck, Circle, GitPullRequest, MessageSquare, Moon, RefreshCw, Sun } from "lucide-react";
+import type { ProviderReport } from "../bridge";
+import { agents, isActive, needsAttention, type Agent } from "./data";
 import { AgentIcon, Avatar, ProjectLabel } from "./Icons";
 import { itemUrl, useOverlay, useSession } from "./store";
 import { Empty } from "./WorkList";
@@ -82,17 +83,51 @@ export function Analytics() {
   </>;
 }
 
+const providerIds = { Codex: "codex", Claude: "claude", Gemini: "gemini" } as const satisfies Record<Agent, keyof ProviderReport>;
+
 export function AgentsPage() {
   const { defaultAgent, work, update } = useSession();
   const show = useOverlay(s => s.show);
+  const [report, setReport] = useState<ProviderReport>();
+  const [checking, setChecking] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  async function refresh() {
+    if (!window.orvia) return;
+    setChecking(true);
+    setFailed(false);
+    try {
+      setReport(await window.orvia.checkProviders());
+    } catch {
+      setReport(undefined);
+      setFailed(true);
+    } finally {
+      setChecking(false);
+    }
+  }
+  useEffect(() => { void refresh(); }, []);
+
   return <>
-    <div className="page-head"><h1>Agents</h1></div>
+    <div className="page-head">
+      <h1>Agents</h1>
+      {window.orvia && <button className="secondary" disabled={checking} onClick={refresh}>
+        <RefreshCw size={15} className={checking ? "animate-spin" : ""}/>
+        {checking ? "Checking access…" : "Refresh access"}
+      </button>}
+    </div>
+    {failed && <p className="red mb-5" role="alert">Couldn’t check CLI access. Use Refresh access to retry.</p>}
     <div className="task-grid">
       {agents.map(agent => {
         const items = work.filter(w => w.agent === agent);
+        const access = report?.[providerIds[agent]];
         return <section key={agent} className="info-box flex flex-col gap-5">
           <h2 className="flex items-center gap-3"><AgentIcon name={agent} size={24}/>{agent}</h2>
-          <p className="muted">{items.filter(isActive).length} active · {items.length} tasks</p>
+          {window.orvia && <div role="status" className="grow">
+            <p className="muted text-sm mb-1">Local CLI access</p>
+            {access ? <p className={access.eligible ? "green" : "yellow"}>{access.reason}</p>
+              : <p className="muted">{failed ? "Unknown" : "Checking…"}</p>}
+          </div>}
+          <p className="muted">{items.filter(isActive).length} active · {items.length} demo tasks</p>
           <button className="secondary self-start" aria-pressed={defaultAgent === agent} onClick={() => update({defaultAgent: agent})}>
             {agent === defaultAgent ? <><Check size={15}/>Default agent</> : "Set as default"}
           </button>
@@ -100,7 +135,7 @@ export function AgentsPage() {
       })}
     </div>
     <div className="info-box mt-6 flex items-center justify-between gap-5 flex-wrap">
-      <div><h2>Preview a session</h2><p className="muted mt-2">The default agent is preselected for new demo tasks. No accounts are connected.</p></div>
+      <div><h2>Preview a session</h2><p className="muted mt-2">New demo tasks use your default agent and run with sample data.</p></div>
       <button className="secondary" onClick={() => show("New task")}>Try {defaultAgent}<ArrowRight size={16}/></button>
     </div>
   </>;

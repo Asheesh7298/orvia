@@ -86,7 +86,7 @@ export function App() {
       </nav>
       <nav className="mt-auto pt-12">
         <a className="nav-link" href={pageUrl("Agents")} title="Agents" aria-current={page === "Agents" ? "page" : undefined}>
-          <Bot size={18}/><span>Agents</span><span className="online ml-auto"/>
+          <Bot size={18}/><span>Agents</span>
         </a>
         <button className="nav-link" onClick={() => show("Keyboard shortcuts")} title="Keyboard shortcuts">
           <Keyboard size={18}/><span>Shortcuts</span>

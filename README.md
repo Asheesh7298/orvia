@@ -23,6 +23,8 @@ Run `pnpm dev` and open the local URL printed by Vite. This browser prototype in
 
 In Electron, open **New project → Choose folder** to select a directory and suggest a project name. You can rename the project before creating it. Orvia shows the path on the project page and keeps it in session storage. It does not scan or edit the directory.
 
+Open **Agents** in Electron to check local access for Codex, Claude Code and Gemini via Antigravity. These checks can contact the providers without submitting a coding prompt. After signing in through a provider’s CLI, click **Refresh access**. The status describes the CLI login. Routing preferences and local quota blocks still apply to live CLI runs.
+
 Choose a project in the sidebar to see its tasks, issues and pull requests. Switch between list and board views. Use a card’s three-dot menu to change its local stage. Bookmarks appear under Saved in the list filters. The workspace survives a refresh and resets when you close the tab or window.
 
 Use **New task** to queue a sample task. Open its workspace to start or stop a preview, ask about files or checks, and inspect the sample patch and terminal output. Accept and Reject record a reversible decision for the session. They never apply files or publish to GitHub.
