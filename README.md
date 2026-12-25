@@ -179,3 +179,7 @@ Run `pnpm typecheck` and `pnpm test` with Git installed. Tests use temporary rep
 ## Feedback
 
 When would you switch agents after a failed fix? [Open an issue](https://github.com/Asheesh7298/orvia/issues) with a task you tried, what went wrong and what helped.
+
+## Desktop UI preview
+
+Run `pnpm dev` and open the local URL printed by Vite. This browser prototype in `apps/desktop` uses sample data. It has no access to your local repositories, credentials or CLI history. Use `pnpm build` and `pnpm preview` to try a production build.

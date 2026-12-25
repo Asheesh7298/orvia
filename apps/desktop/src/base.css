@@ -1,0 +1,57 @@
+@import "tailwindcss";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+
+:root {
+  font-family: "Geist Variable", sans-serif;
+  color-scheme: dark;
+  --bg: #101012;
+  --sidebar: #151517;
+  --panel: #1a1a1d;
+  --raised: #222225;
+  --hover: #ffffff09;
+  --line: #2d2d31;
+  --subtle: #26262a;
+  --ink: #f4f4f5;
+  --muted: #a6a6af;
+  --dim: #91919c;
+  --accent: #ff925f;
+  --brand: #ff884c;
+  --green: #5bd6a0;
+  --yellow: #f5bf61;
+  --red: #ff8284;
+  --purple: #b097ff;
+  --blue: #7cb7ff;
+  --mono: "Geist Mono Variable", monospace;
+  --gap: clamp(20px, 3vw, 54px);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 14px;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  scrollbar-color: var(--line) transparent;
+}
+* { border-color: var(--line); }
+button, a, select { cursor: pointer; }
+button, a { transition: background-color .14s, color .14s, border-color .14s; }
+button:disabled { opacity: .5; cursor: default; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+svg { flex-shrink: 0; }
+.lucide { stroke-width: 1.75; }
+b, strong { font-weight: 550; }
+pre, code, kbd { font-family: var(--mono); }
+::selection { background: #fb844969; }
+.page { padding: 30px var(--gap) 44px; max-width: 1500px; margin: auto; }
+h1 { font-weight: 600; letter-spacing: -.04em; font-size: 28px; line-height: 1.2; overflow-wrap: anywhere; }
+h2 { font-weight: 570; letter-spacing: -.028em; font-size: 19px; }
+.muted { color: var(--muted); }
+@media (max-width: 660px) {
+  :root { --gap: 16px; }
+  .page { padding-top: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
