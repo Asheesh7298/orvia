@@ -17,6 +17,8 @@ For an optional local setup check, run `pnpm orvia doctor`. It reports tool vers
 
 ## Desktop UI preview
 
+Run `pnpm desktop` on Linux with a graphical session to build the workspace and open it in Electron. The first launch downloads the Electron runtime. Restart the command after editing the desktop app.
+
 Run `pnpm dev` and open the local URL printed by Vite. This browser prototype in `apps/desktop` uses sample data. It has no access to your local repositories, credentials or CLI history. Use `pnpm build` and `pnpm preview` to try a production build.
 
 Choose a project in the sidebar to see its tasks, issues and pull requests. Switch between list and board views. Use a card’s three-dot menu to change its local stage. Bookmarks appear under Saved in the list filters. Sample data lives in the current browser tab and survives a refresh.
