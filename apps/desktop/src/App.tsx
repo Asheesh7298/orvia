@@ -68,7 +68,7 @@ export function App() {
         <button ref={menu} className="icon-btn mobile" aria-label="Close navigation" onClick={() => setOpen(false)}><X size={19}/></button>
       </div>
       <nav>
-        {primary.map(([label, Icon]) => <a key={label} aria-label={label} className="nav-link" href={pageUrl(label)} title={label}
+        {primary.map(([label, Icon]) => <a key={label} className="nav-link" href={pageUrl(label)} title={label}
           aria-current={!project && page === label ? "page" : undefined}>
           <Icon size={18}/><span>{label}</span>
           {label === "Inbox" && unread > 0 && <span className="count ml-auto">{unread}</span>}
@@ -108,7 +108,7 @@ export function App() {
         <a href={pageUrl("Overview")} className="root-link">Workspace</a><ChevronRight size={14} className="divider-icon"/>
         <a href={project ? projectUrl(project) : pageUrl(page)} className="truncate">{title}</a>
         <span className="flex-1"/>
-        <button className="search-trigger" aria-label="Search workspace" onClick={() => show("Search")}>
+        <button className="search-trigger" title="Search workspace" onClick={() => show("Search")}>
           <Search size={16}/><span>Search</span><kbd>{shortcut} K</kbd>
         </button>
         <a href={pageUrl("Inbox")} className="icon-btn bell" aria-label="Notifications">

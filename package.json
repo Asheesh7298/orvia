@@ -16,6 +16,7 @@
     "typecheck": "tsc --noEmit && tsc -p apps/desktop",
     "dev": "vite apps/desktop",
     "build": "vite build apps/desktop",
+    "test:ui": "pnpm build && playwright test --config apps/desktop/playwright.config.ts",
     "preview": "vite preview apps/desktop"
   },
   "dependencies": {

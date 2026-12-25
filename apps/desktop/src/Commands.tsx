@@ -16,8 +16,10 @@ export function useShortcuts(closeMenu: () => void) {
       }
       if (event.altKey || event.ctrlKey || event.metaKey ||
         (event.target as HTMLElement).closest("input,textarea,select,[contenteditable]")) return;
-      if (event.key === "n") show("New task");
-      if (event.key === "?") show("Keyboard shortcuts");
+      if (event.key === "n" || event.key === "?") {
+        event.preventDefault();
+        show(event.key === "n" ? "New task" : "Keyboard shortcuts");
+      }
     }
     window.addEventListener("keydown", handle);
     return () => window.removeEventListener("keydown", handle);

@@ -98,6 +98,14 @@ The dry run shows available providers, the chosen agent, its selection reason, i
 
 **Acceptance check** — Run `pnpm test:routing` for a synthetic comparison against configured order on held-out tasks. The CLI tests cover sparse data, user overrides, unavailable history and a single agent launch. Real-world performance remains unmeasured.
 
+### Desktop UI preview
+
+**Implemented** — [Explore the sample workspace](README.md#desktop-ui-preview) with `pnpm dev`. Start with active tasks and open PRs, switch between project boards, and inspect a sample patch alongside a conversation, terminal output and checks.
+
+The React renderer keeps demo state in browser session storage. It has no bridge to the CLI, filesystem or GitHub. Electron integration and live operations remain separate tasks.
+
+**Acceptance check** — `pnpm test:ui` builds the renderer and exercises project and task creation, review, bookmarks, navigation, keyboard shortcuts, preferences and mobile layouts in Chromium.
+
 ## Execution flow
 
 ```mermaid

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight, Bookmark, Check, ChevronRight, CircleCheck, CircleDashed, CircleDot, CircleX,
   Clock3, Ellipsis, Eye, GitBranch, GitMerge, GitPullRequest, List, Columns3, LoaderCircle,
   MessageSquare, Search, SquareCheckBig } from "lucide-react";
@@ -137,10 +137,15 @@ function Board({ items }: { items: Work[] }) {
 
 export function WorkList({ project, page }: { project?: Project; page: Page }) {
   const { projects, work } = useSession();
-  const [search, setSearch] = useState("");
-  const [view, setView] = useState("List");
-  const [filter, setFilter] = useState("All");
-  const [scope, setScope] = useState("");
+  // Keep each navigation entry independent so Back restores the original board.
+  const saved = history.state?.workList;
+  const [search, setSearch] = useState<string>(saved?.search ?? "");
+  const [view, setView] = useState<string>(saved?.view ?? "List");
+  const [filter, setFilter] = useState<string>(saved?.filter ?? "All");
+  const [scope, setScope] = useState<string>(saved?.scope ?? "");
+  useEffect(() => {
+    history.replaceState({ workList: { search, view, filter, scope } }, "");
+  }, [search, view, filter, scope]);
   const pulls = page === "Pull requests";
   const filters = project ? ["All", "Tasks", "Pull requests", "Issues", "Saved"] :
     pulls ? ["All", "Review requested", "Changes requested", "Approved", "Merged", "Saved"] :

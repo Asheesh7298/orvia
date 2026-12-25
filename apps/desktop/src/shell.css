@@ -80,3 +80,10 @@ kbd { font-size: 11px; line-height: 18px; border: 1px solid var(--line); border-
   .topbar > :first-child { margin-left: -5px; }
   .topbar .primary { padding-inline: 9px; font-size: 13px; }
 }
+@media (max-height: 820px) {
+  .brand-row { margin-bottom: 8px; min-height: 60px; }
+  .nav-link { height: 35px; margin-bottom: 3px; }
+  .project-heading { margin-top: 12px; padding-block: 10px 6px; }
+  .sidebar nav:last-of-type { padding-top: 18px; }
+  .profile { padding-block: 12px; }
+}

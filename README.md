@@ -2,7 +2,7 @@
 
 Orvia is a TypeScript CLI for choosing one coding agent per task and checking its work locally. The goal is to avoid duplicate attempts and give developers a patch they can review.
 
-[Run the three-minute demo](docs/demo/README.md) · [Provider validation](docs/integrations.md) · [Architecture and plan](ORVIA_PLAN.md)
+[Run the three-minute demo](docs/demo/README.md) · [Desktop UI preview](#desktop-ui-preview) · [Provider validation](docs/integrations.md) · [Architecture and plan](ORVIA_PLAN.md)
 
 ## Setup
 
@@ -14,6 +14,18 @@ pnpm orvia demo
 ```
 
 For an optional local setup check, run `pnpm orvia doctor`. It reports tool versions, Docker daemon access, Codex and Claude login status, and Gemini availability through Antigravity. It can contact providers to check account access without sending a coding task. Unrecognized versions appear as `unknown` to keep raw CLI output private. A login does not establish remaining quota.
+
+## Desktop UI preview
+
+Run `pnpm dev` and open the local URL printed by Vite. This browser prototype in `apps/desktop` uses sample data. It has no access to your local repositories, credentials or CLI history. Use `pnpm build` and `pnpm preview` to try a production build.
+
+Choose a project in the sidebar to see its tasks, issues and pull requests. Switch between list and board views. Use a card’s three-dot menu to change its local stage. Bookmarks appear under Saved in the list filters. Sample data lives in the current browser tab and survives a refresh.
+
+Use **New task** to queue a sample task. Open its workspace to start or stop a preview, ask about files or checks, and inspect the sample patch and terminal output. Accept and Reject record a reversible decision in this tab. They never apply files or publish to GitHub.
+
+Press **Ctrl K** (or **⌘ K**) to search across projects, tasks, branches, issues and PRs. Press **N** for a new task or **?** for shortcuts. Settings includes a light theme and a reset for the sample workspace. Inbox and Analytics reflect the sample records. Agents lets you pick a default for new tasks.
+
+To test the production UI, install Chromium once with `pnpm exec playwright install chromium` and run `pnpm test:ui`. This starts a local preview on port 4198 for the browser tests.
 
 ## Run the offline demo
 
@@ -179,13 +191,3 @@ Run `pnpm typecheck` and `pnpm test` with Git installed. Tests use temporary rep
 ## Feedback
 
 When would you switch agents after a failed fix? [Open an issue](https://github.com/Asheesh7298/orvia/issues) with a task you tried, what went wrong and what helped.
-
-## Desktop UI preview
-
-Run `pnpm dev` and open the local URL printed by Vite. This browser prototype in `apps/desktop` uses sample data. It has no access to your local repositories, credentials or CLI history. Use `pnpm build` and `pnpm preview` to try a production build.
-
-Choose a project in the sidebar to see its tasks, issues and pull requests. Switch between list and board views. Use a card’s three-dot menu to change its local stage. Bookmarks appear under Saved in the list filters. Sample data lives in the current browser tab and survives a refresh.
-
-Use **New task** to queue a sample task. Open its workspace to start or stop a preview, ask about files or checks, and inspect the sample patch and terminal output. Accept and Reject record a reversible decision in this tab. They never apply files or publish to GitHub.
-
-Press **Ctrl K** (or **⌘ K**) to search across projects, tasks, branches, issues and PRs. Press **N** for a new task or **?** for shortcuts. Settings includes a light theme and a reset for the sample workspace. Inbox and Analytics reflect the sample records. Agents lets you pick a default for new tasks.
