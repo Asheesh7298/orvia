@@ -117,7 +117,7 @@ export function App() {
         <button className="primary" onClick={() => show("New task")}><Plus size={17}/>New task</button>
       </header>
       <main className="page" key={location.hash}>
-        {missing ? <div className="empty">This item is unavailable in this tab. <a className="orange" href={pageUrl("Overview")}>Back to overview</a></div> :
+        {missing ? <div className="empty">This item is unavailable in this session. <a className="orange" href={pageUrl("Overview")}>Back to overview</a></div> :
           item ? <Workspace item={item}/> :
           project ? <WorkList project={project} page={page}/> :
           page === "Overview" ? <Overview/> :

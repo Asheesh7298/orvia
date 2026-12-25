@@ -75,7 +75,7 @@ export function ResetWorkspace() {
   const reset = useSession(s => s.reset);
   const { show } = useOverlay();
   return <>
-    <p className="my-5 muted">Reset this tab to the original sample data? Your demo tasks, projects, notes and preferences will be lost.</p>
+    <p className="my-5 muted">Reset this workspace to the original sample data? Your demo tasks, projects, notes and preferences will be lost.</p>
     <div className="dialog-foot">
       <button className="secondary" onClick={() => show(null)}>Cancel</button>
       <button className="primary" onClick={() => { reset(); show(null); location.hash = pageUrl("Overview"); }}>Reset demo</button>

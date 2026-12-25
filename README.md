@@ -21,9 +21,11 @@ Run `pnpm desktop` on Linux with a graphical session to build the workspace and 
 
 Run `pnpm dev` and open the local URL printed by Vite. This browser prototype in `apps/desktop` uses sample data. It has no access to your local repositories, credentials or CLI history. Use `pnpm build` and `pnpm preview` to try a production build.
 
-Choose a project in the sidebar to see its tasks, issues and pull requests. Switch between list and board views. Use a card’s three-dot menu to change its local stage. Bookmarks appear under Saved in the list filters. Sample data lives in the current browser tab and survives a refresh.
+In Electron, open **New project → Choose folder** to select a directory and suggest a project name. You can rename the project before creating it. Orvia shows the path on the project page and keeps it in session storage. It does not scan or edit the directory.
 
-Use **New task** to queue a sample task. Open its workspace to start or stop a preview, ask about files or checks, and inspect the sample patch and terminal output. Accept and Reject record a reversible decision in this tab. They never apply files or publish to GitHub.
+Choose a project in the sidebar to see its tasks, issues and pull requests. Switch between list and board views. Use a card’s three-dot menu to change its local stage. Bookmarks appear under Saved in the list filters. The workspace survives a refresh and resets when you close the tab or window.
+
+Use **New task** to queue a sample task. Open its workspace to start or stop a preview, ask about files or checks, and inspect the sample patch and terminal output. Accept and Reject record a reversible decision for the session. They never apply files or publish to GitHub.
 
 Press **Ctrl K** (or **⌘ K**) to search across projects, tasks, branches, issues and PRs. Press **N** for a new task or **?** for shortcuts. Settings includes a light theme and a reset for the sample workspace. Inbox and Analytics reflect the sample records. Agents lets you pick a default for new tasks.
 

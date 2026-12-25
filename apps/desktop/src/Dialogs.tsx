@@ -1,6 +1,7 @@
 import { ResetWorkspace, SearchPanel, Shortcuts } from "./Commands";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Check, X } from "lucide-react";
+import { ArrowRight, Check, FolderOpen, X } from "lucide-react";
+import type { Folder } from "../bridge";
 import { agents, type Agent, type Work } from "./data";
 import { AgentIcon } from "./Icons";
 import { itemUrl, projectUrl, useOverlay, useSession } from "./store";
@@ -10,25 +11,59 @@ function NewProject() {
   const { projects, update } = useSession();
   const [value, setValue] = useState("");
   const [color, setColor] = useState("green");
+  const [folder, setFolder] = useState<Folder | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [failed, setFailed] = useState(false);
   const name = value.trim();
   const duplicate = projects.some(p => p.name.toLowerCase() === name.toLowerCase());
+  const existing = folder && projects.find(p => p.folder === folder.path);
+  const canCreate = name && !duplicate && !existing && !picking;
+
+  async function chooseFolder() {
+    if (!window.orvia || picking) return;
+    setPicking(true);
+    setFailed(false);
+    try {
+      const selected = await window.orvia.chooseFolder();
+      if (!selected) return;
+      if (!name || value === folder?.name.slice(0, 32)) setValue(selected.name.slice(0, 32));
+      setFolder(selected);
+    } catch {
+      setFailed(true);
+    } finally {
+      setPicking(false);
+    }
+  }
+
   return <form onSubmit={e => {
     e.preventDefault();
-    if (!name || duplicate) return;
-    const project = { id: "project-" + projects.length, name, color };
+    if (!canCreate) return;
+    const project = { id: "project-" + projects.length, name, color, ...(folder && { folder: folder.path }) };
     update({ projects: [...projects, project] });
     location.hash = projectUrl(project);
   }}>
+    {window.orvia && <div className="min-w-0">
+      <div className="flex items-center gap-2">
+        <button className="secondary" type="button" onClick={chooseFolder} disabled={picking}>
+          <FolderOpen size={16}/>{folder ? "Change folder" : "Choose folder"}
+        </button>
+        {folder && <button type="button" className="icon-btn" aria-label="Remove folder"
+          onClick={() => { setFolder(null); setFailed(false); }}><X size={16}/></button>}
+      </div>
+      {folder && <p className="muted mt-2 break-all font-mono text-sm">{folder.path}</p>}
+      {failed && <p role="alert" className="red mt-2">Couldn’t open the folder picker. Try again.</p>}
+      {existing && <p role="alert" className="red mt-2">This folder belongs to {existing.name}.</p>}
+    </div>}
     <label>Project name<input required maxLength={32} value={value} placeholder="My project" onChange={e => setValue(e.target.value)}/></label>
-    {duplicate && <p className="red" role="alert">This project already exists.</p>}
+    {duplicate && !existing && <p className="red" role="alert">Choose a different project name.</p>}
     <div className="flex gap-3">
       {["green", "purple", "blue", "red", "yellow"].map(tone =>
         <button key={tone} type="button" className={`swatch ${tone}`} aria-label={tone} aria-pressed={tone === color} onClick={() => setColor(tone)}>
           {color === tone && <Check size={16} color="#111"/>}
         </button>)}
     </div>
-    <div className="dialog-foot"><small>Demo project in this tab only</small>
-      <button className="primary" disabled={!name || duplicate}>Create project</button>
+    <div className="dialog-foot"><small>{folder ? "Demo only. Files stay untouched." : "Demo project for this session"}</small>
+      <button className="primary" disabled={!canCreate}>Create project</button>
     </div>
   </form>;
 }

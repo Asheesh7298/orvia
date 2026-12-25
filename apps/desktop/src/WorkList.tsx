@@ -163,6 +163,7 @@ export function WorkList({ project, page }: { project?: Project; page: Page }) {
   });
   return <>
     <h1 className="flex items-center gap-3">{project && <ProjectIcon id={project.id} size={28}/>}{project?.name ?? page}</h1>
+    {project?.folder && <p className="muted mt-2 font-mono text-sm break-all">{project.folder}</p>}
     <div className="tools">
       <label className="filter-input"><Search size={16}/><input aria-label="Filter work" placeholder="Filter by title, branch, or number" type="search" value={search} onChange={e => setSearch(e.target.value)}/></label>
       {!project && <select aria-label="Project" value={scope} onChange={e => setScope(e.target.value)}>

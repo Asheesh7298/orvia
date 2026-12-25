@@ -133,7 +133,7 @@ export function SettingsPage() {
       </div>
       <div>
         <div className="mr-auto">Demo workspace
-          <p className="muted mt-1 text-sm">Changes stay in this tab until you reset the demo or close the tab.</p>
+          <p className="muted mt-1 text-sm">Changes last until you reset the demo or close this workspace.</p>
         </div>
         <button className="secondary" onClick={() => show("Reset workspace")}>Reset workspace</button>
       </div>

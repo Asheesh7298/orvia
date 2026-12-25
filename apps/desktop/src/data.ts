@@ -1,6 +1,6 @@
 export const agents = ["Codex", "Claude", "Gemini"] as const;
 export type Agent = typeof agents[number];
-export type Project = { id: string; name: string; color: string };
+export type Project = { id: string; name: string; color: string; folder?: string };
 export const projects: Project[] = [
   { id: "orvia", name: "Orvia", color: "orange" },
   { id: "prism", name: "Prism UI", color: "purple" },
