@@ -7,3 +7,15 @@ The router reads at most the 20 newest comparable runs per eligible provider. Ru
 Each run contributes one outcome. A repair adds another attempt and its reported usage. Rechecking a saved patch updates the outcome without increasing the sample size. Simulations, cancelled or incomplete attempts, quota stops, missing categories and unavailable checks contribute no routing evidence.
 
 This sample is narrower than `pnpm orvia usage`, which reports all live attempts. A missing token or duration measurement makes the corresponding total unknown. The router reads local SQLite data without creating or migrating history. It does not read task descriptions or patch contents.
+
+## How a recommendation is made
+
+A recommendation requires at least two eligible providers and ten comparable runs for **every** eligible provider. A candidate has to beat every alternative using these rules in order.
+
+1. Prefer a verified rate at least 20 percentage points higher. For example, 9/10 beats 7/10. A smaller lead is inconclusive.
+2. Only when rates are identical and positive, prefer at least 20% fewer attempts per verified fix.
+3. Only when those attempt rates also match, prefer at least 20% fewer reported tokens per verified fix. Both totals must be complete.
+
+Totals include unsuccessful runs. Divide by the number of verified fixes, including fixes made on a second attempt. For example, 12 total attempts and 8 fixes yield 1.5 attempts per fix. Elapsed time includes agent attempts and patch capture, excluding verification. It is shown for context only.
+
+The thresholds are conservative heuristics. Task difficulty varies within a category, and providers can count tokens differently. Token totals do not establish billing or remaining quota. Nothing here measures a causal advantage.
