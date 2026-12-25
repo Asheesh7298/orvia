@@ -1,7 +1,61 @@
-import { app, BrowserWindow, session } from "electron";
-import { join } from "node:path";
+import { app, BrowserWindow, dialog, session } from "electron";
+import { basename, join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { Worker } from "node:worker_threads";
+import type { DesktopBridge, ProviderReport } from "../bridge.ts";
 
 const renderer = join(app.getAppPath(), "apps/desktop/dist/index.html");
+const workspaceUrl = pathToFileURL(renderer).href;
+
+// The CLI adapters use bounded synchronous probes. Keep them off the UI thread.
+function probeProviders() {
+  return new Promise<ProviderReport>((resolve, reject) => {
+    const worker = new Worker(new URL("./providers.js", import.meta.url));
+    worker.once("message", report => {
+      worker.off("exit", stopped);
+      resolve(report);
+    });
+    function stopped() {
+      reject(new Error("Provider check stopped before reporting."));
+    }
+    worker.once("error", reject);
+    worker.once("exit", stopped);
+  });
+}
+
+function connectWorkspace(window: BrowserWindow) {
+  const contents = window.webContents;
+  let pending: Promise<ProviderReport> | undefined;
+  const handlers: DesktopBridge = {
+    async chooseFolder() {
+      const result = await dialog.showOpenDialog(window, {
+        title: "Choose project folder",
+        properties: ["openDirectory"],
+      });
+      const path = result.filePaths[0];
+      if (result.canceled || !path) return null;
+      return { name: basename(path) || path, path };
+    },
+    checkProviders() {
+      pending ??= probeProviders().finally(() => { pending = undefined; });
+      return pending;
+    },
+  };
+
+  for (const [method, handle] of Object.entries(handlers)) {
+    contents.ipc.handle("orvia:" + method, async (event, ...args) => {
+      const frame = event.senderFrame;
+      if (!frame || frame !== contents.mainFrame || frame.url.split("#")[0] !== workspaceUrl || args.length) {
+        throw new Error("Invalid workspace request.");
+      }
+      try {
+        return await handle();
+      } catch {
+        throw new Error("Workspace request failed.");
+      }
+    });
+  }
+}
 
 async function openWorkspace() {
   const window = new BrowserWindow({
@@ -13,11 +67,13 @@ async function openWorkspace() {
     autoHideMenuBar: true,
     show: false,
     webPreferences: {
+      preload: join(import.meta.dirname, "preload.cjs"),
       sandbox: true,
       contextIsolation: true,
       nodeIntegration: false,
     },
   });
+  connectWorkspace(window);
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   window.webContents.on("will-navigate", event => event.preventDefault());
   window.once("ready-to-show", () => window.show());

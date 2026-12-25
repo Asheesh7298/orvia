@@ -102,9 +102,17 @@ The dry run shows available providers, the chosen agent, its selection reason, i
 
 **Implemented** — [Explore the sample workspace](README.md#desktop-ui-preview) with `pnpm dev`. Start with active tasks and open PRs, switch between project boards, and inspect a sample patch alongside a conversation, terminal output and checks.
 
-The React renderer keeps demo state in browser session storage. It has no bridge to the CLI, filesystem or GitHub. Electron integration and live operations remain separate tasks.
+The React renderer keeps demo state in session storage. The browser preview runs independently of Electron.
 
 **Acceptance check** — `pnpm test:ui` builds the renderer and exercises project and task creation, review, bookmarks, navigation, keyboard shortcuts, preferences and mobile layouts in Chromium.
+
+### Desktop shell
+
+Run `pnpm desktop` to build and load the same React workspace in Electron. A sandboxed preload exposes two requests to the local workspace. The main process opens the native directory picker and runs the existing CLI access checks in a worker. React receives the chosen folder and provider status summaries. Task execution, file edits and PRs remain simulated in this window.
+
+### Accounts and connections
+
+Plan for an Orvia account with GitHub, Google or email signup. Keep GitHub repository authorization separate from identity. Let users skip both repository and coding agent connections during onboarding and manage them later in Settings. Start with read-only access to selected repositories. Keep agent subscriptions in each provider’s local sign-in flow.
 
 ## Execution flow
 

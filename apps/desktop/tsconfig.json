@@ -7,5 +7,5 @@
     "types": ["vite/client"],
     "lib": ["ES2023", "DOM", "DOM.Iterable"]
   },
-  "include": ["src", "e2e", "*.config.ts"]
+  "include": ["src", "e2e", "bridge.ts", "*.config.ts"]
 }
