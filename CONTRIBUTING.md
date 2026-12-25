@@ -16,4 +16,6 @@ Use `pnpm orvia demo` to try the CLI offline or `pnpm dev` for the browser UI. F
 
 ## Submit a pull request
 
+Open your pull request against `main`. The repository owner reviews and approves outside contributions before they can merge. If you push changes after approval, GitHub requires a fresh review.
+
 Keep the PR focused and describe what changed and how you tested it. Sign off each commit using `git commit -s` to certify that you have the right to submit your contribution under the [Developer Certificate of Origin](https://developercertificate.org/).
