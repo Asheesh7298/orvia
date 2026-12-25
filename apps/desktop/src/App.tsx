@@ -1,3 +1,5 @@
+import { Dialogs } from "./Dialogs";
+import { Workspace } from "./Workspace";
 import { useEffect, useState } from "react";
 import { Bell, Bot, ChartColumn, ChevronRight, ChevronsUpDown, GitPullRequest, Inbox, Keyboard,
   LayoutGrid, Menu, PanelLeft, Plus, Search, Settings2, SquareCheckBig, X } from "lucide-react";
@@ -85,6 +87,7 @@ export function App() {
         <ChevronsUpDown size={16} className="ml-auto"/>
       </a>
     </aside>
+    <Dialogs project={project?.id ?? item?.project ?? projects[0]!.id}/>
     <div className="surface">
       <header className="topbar">
         <button className="mobile icon-btn" aria-label="Open navigation" onClick={() => setOpen(true)}><Menu size={20}/></button>
@@ -100,7 +103,7 @@ export function App() {
         <button className="primary" onClick={() => show("New task")}><Plus size={17}/>New task</button>
       </header>
       <main className="page" key={location.hash}>
-        {item ? <h1>{item.title}</h1> :
+        {item ? <Workspace item={item}/> :
           project ? <WorkList project={project} page={page}/> :
           page === "Overview" ? <Overview/> :
           page === "My tasks" || page === "Pull requests" ? <WorkList page={page}/> : <h1>{page}</h1>}

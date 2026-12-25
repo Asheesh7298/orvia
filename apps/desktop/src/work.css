@@ -84,7 +84,7 @@
   .task-grid { gap: 11px; }
   .task-card { padding: 15px; }
   .work-row { gap: 10px; padding: 14px; grid-template-columns: 20px minmax(0, 1fr) 158px 42px 30px 64px 20px; }
-  .checks span { display: none; }
+  .work-row .checks span { display: none; }
 }
 @media (max-width: 970px) {
   .work-row { grid-template-columns: 20px minmax(0, 1fr) 154px 26px 26px 22px; }

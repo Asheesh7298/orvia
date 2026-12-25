@@ -1,0 +1,46 @@
+.panels { display: grid; height: max(475px, calc(100dvh - 285px)); }
+.pane {
+  display: flex; flex-direction: column; overflow: hidden; min-width: 0;
+  background: var(--panel); border-radius: 13px; border: 1px solid var(--line);
+}
+.pane-head, .byline, .composer, .review-actions, .file-list button, .progress-list > span {
+  display: flex; align-items: center; gap: 9px;
+}
+.pane-head { min-height: 54px; border-bottom: 1px solid var(--line); padding: 0 18px; font-weight: 560; }
+.resize { cursor: col-resize; display: grid; place-items: center; user-select: none; touch-action: none; }
+.resize::after { content: ""; width: 3px; height: 26px; background: var(--line); border-radius: 4px; }
+.resize:is(:hover,:focus-visible)::after { background: var(--accent); }
+.chat-log { overflow-y: auto; flex: 1; padding: 18px; }
+.byline { font-weight: 550; }
+.chat-log p { margin: 10px 0 22px; line-height: 1.65; overflow-wrap: anywhere; white-space: pre-line; color: color-mix(in srgb, var(--ink) 55%, var(--muted)); }
+.progress-list {
+  margin: 0 0 20px; background: var(--bg); display: grid; gap: 10px; border-radius: 10px; padding: 14px; color: var(--muted); font-size: 13px;
+}
+.composer { margin: 14px; padding: 7px 7px 7px 13px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); }
+.composer:focus-within { border-color: var(--accent); }
+.composer input { flex: 1; min-width: 0; outline: 0; }
+.composer button { padding: 0; width: 34px; }
+.tabs.pane-head { margin: 0; gap: 18px; }
+.tabs.pane-head button { display: flex; align-items: center; gap: 7px; padding-block: 15px; font-size: 13px; }
+.file-list { padding: 10px; }
+.file-list button { padding: 8px 10px; font: 12px var(--mono); width: 100%; color: var(--muted); border-radius: 6px; }
+.file-list button[aria-pressed=true], .file-list button:hover { background: var(--hover); color: var(--ink); }
+.patch, .terminal-log { background: var(--bg); padding: 18px 0; font: 13px/1.9 var(--mono); overflow: auto; flex: 1; }
+.patch pre { padding: 0 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.patch pre:first-child { color: var(--dim); }
+.patch .added { color: var(--green); background: color-mix(in srgb, var(--green) 10%, transparent); }
+.patch .minus { color: var(--red); background: color-mix(in srgb, var(--red) 10%, transparent); }
+.review-actions { padding: 14px; font-size: 13px; justify-content: space-between; flex-wrap: wrap; }
+.check-list > div { padding: 16px 18px; border-bottom: 1px solid var(--line); }
+.terminal-log { padding-inline: 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 1060px) {
+  .panels { display: flex; flex-direction: column; height: auto; gap: 18px; }
+  .resize { display: none; }
+  .chat-log { max-height: 340px; }
+  .patch, .terminal-log { min-height: 220px; }
+}
+@media (max-width: 500px) {
+  .tabs.pane-head { padding: 0 10px; gap: 12px; }
+  .review-actions { font-size: 12px; }
+  .review-actions button { font-size: 12px; padding: 0 7px; }
+}

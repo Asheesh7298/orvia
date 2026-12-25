@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { useSession } from "./store";
 import type { Agent } from "./data";
 import mark from "./mark.svg";
@@ -22,13 +23,14 @@ export function ProjectLabel({ id }: { id: string }) {
 }
 
 export function AgentIcon({ name, size = 17 }: { name: Agent; size?: number }) {
+  const gradient = useId();
   return <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
     {name === "Claude" ? Array.from({ length: 12 }, (_, i) =>
       <path key={i} fill="#ed8c60" d="M11 12 10.5 1 13 0l.4 12.7-2.6 1Z" transform={`rotate(${i * 30} 12 12)`}/>)
       : name === "Gemini" ? <>
-        <defs><linearGradient id="gem" x2=".7" y2="1"><stop stopColor="#ff8375"/>
+        <defs><linearGradient id={gradient} x2=".7" y2="1"><stop stopColor="#ff8375"/>
           <stop offset=".5" stopColor="#9186ff"/><stop offset="1" stopColor="#4cb1ff"/></linearGradient></defs>
-        <path fill="url(#gem)" d="M12 0Q13 10.8 24 12 13.4 13 12 24 10.7 13 0 12 10.8 10.6 12 0"/>
+        <path fill={`url(#${gradient})`} d="M12 0Q13 10.8 24 12 13.4 13 12 24 10.7 13 0 12 10.8 10.6 12 0"/>
       </> : Array.from({ length: 6 }, (_, i) =>
         <path key={i} fill="none" stroke="currentColor" strokeWidth="1.55" d="M9 13.7V5.1a5.35 5.35 0 0 1 9.95.5M9 8.5l3-1.7"
           transform={`rotate(${i * 60} 12 12)`}/>)}

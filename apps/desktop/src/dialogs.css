@@ -1,0 +1,23 @@
+body:has(dialog[open]) { overflow: hidden; }
+dialog {
+  width: min(490px, calc(100% - 28px)); max-height: calc(100dvh - 40px); border-radius: 16px;
+  background: var(--panel); color: var(--ink); box-shadow: 0 26px 110px #0005;
+  border: 1px solid var(--line); margin: auto;
+}
+dialog::backdrop { background: #0505099e; backdrop-filter: blur(5px); }
+.modal-body { padding: 22px; }
+.modal-body form { margin-top: 22px; display: grid; gap: 17px; }
+.modal-body label, .modal-body legend { font-size: 13px; font-weight: 510; min-width: 0; }
+.modal-body :is(input, select, textarea), .field {
+  color: var(--ink); background: var(--bg); font-size: 14px; width: 100%;
+  border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; display: block;
+  font-weight: 420; margin-top: 7px; resize: vertical;
+}
+.modal-body :is(input, select, textarea):focus { outline: 1px solid var(--accent); }
+.swatch { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: currentColor; }
+.dialog-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  border-top: 1px solid var(--line); padding-top: 17px; margin-top: 6px;
+}
+.dialog-foot small { color: var(--muted); font-size: 12px; }
+.secondary[aria-pressed=true] { border-color: var(--accent); }

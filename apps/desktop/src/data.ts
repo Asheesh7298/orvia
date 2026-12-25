@@ -28,7 +28,8 @@ export type Work = {
     checks: "Passed" | "Failed" | "Pending";
     time: string;
   };
-  messages?: string[];
+  messages?: { text: string; answer: string }[];
+  decision?: "Accepted" | "Rejected" | undefined;
 };
 
 export function isActive(w: Work) {

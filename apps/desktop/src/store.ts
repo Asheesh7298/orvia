@@ -27,7 +27,7 @@ export const useSession = create<Session & {
   })),
   reset: () => set(initial),
 }), {
-  name: "orvia-preview-v1",
+  name: "orvia-preview-v2",
   storage: createJSONStorage(() => sessionStorage),
 }));
 
