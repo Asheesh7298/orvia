@@ -1,11 +1,11 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Candidate } from "../src/router/route.ts";
 import { history, historyPath, storageRoot } from "../src/storage/database.ts";
 import { routingSamples, windowSize } from "../src/storage/routing.ts";
+import { seed } from "./helpers/routing-history.ts";
 
 const providers: Candidate[] = [
   { id: "codex", access: { eligible: true, reason: "ok" } },
@@ -21,19 +21,6 @@ afterEach(() => {
   vi.unstubAllEnvs();
   rmSync(home, { recursive: true, force: true });
 });
-
-function seed(db: DatabaseSync, id: string, options: {
-  mode?: string; provider?: string; category?: string; model?: string; verdict?: string; state?: string;
-  input?: number | null;
-} = {}) {
-  db.prepare(`INSERT INTO runs (id, task, provider, mode, verification, patch_path)
-    VALUES (?, 'private', ?, ?, ?, 'unused')`).run(id, options.provider ?? "codex", options.mode ?? "live",
-    options.verdict ?? "passed");
-  db.prepare("INSERT INTO run_routes VALUES (?, ?, 'reason', '[]', ?, NULL, NULL)")
-    .run(id, options.category ?? "logic", options.model ?? null);
-  db.prepare("INSERT INTO attempts VALUES (?, 1, ?, 'unused', 100, ?, 0)")
-    .run(id, options.state ?? "captured", options.input === undefined ? 10 : options.input);
-}
 
 it("leaves a missing, older or unreadable history untouched", () => {
   expect(routingSamples("logic", providers)?.map(s => s.runs)).toEqual([0, 0]);

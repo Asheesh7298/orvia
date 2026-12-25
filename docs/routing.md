@@ -19,3 +19,11 @@ A recommendation requires at least two eligible providers and ten comparable run
 Totals include unsuccessful runs. Divide by the number of verified fixes, including fixes made on a second attempt. For example, 12 total attempts and 8 fixes yield 1.5 attempts per fix. Elapsed time includes agent attempts and patch capture, excluding verification. It is shown for context only.
 
 The thresholds are conservative heuristics. Task difficulty varies within a category, and providers can count tokens differently. Token totals do not establish billing or remaining quota. Nothing here measures a causal advantage.
+
+## Inspect a decision
+
+Use `pnpm orvia run --dry-run --routing history "Fix cart reload"` in a clean repository. An eligible explicit choice, category preference or repository default settles the decision before any comparison. Disabled and quota-blocked providers cannot receive a recommendation.
+
+For each eligible provider, the comparison shows fixes over runs, attempts per fix, reported tokens per fix and attempt time per fix. A live selection based on history saves that evidence with its reason. Use `pnpm orvia status --run <id>` to inspect it later. Repairs stay with the original provider.
+
+If the history read fails, the preview keeps the configured order. Live execution still needs writable history to record a run. Run `pnpm test tests/routing-cli.test.ts` to exercise these decisions with temporary databases and stand-in CLIs.
