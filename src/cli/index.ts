@@ -3,7 +3,7 @@ import { z } from "zod";
 import { providerId } from "../providers/adapter.ts";
 import { fixtureName, fixtureProvider } from "../providers/fixture.ts";
 import { context } from "../router/context.ts";
-import { candidates, choose, classify } from "../router/route.ts";
+import { candidates, classify, routeTask, routingMode } from "../router/route.ts";
 import { inspectSource } from "../runner/checkout.ts";
 import { withSlot } from "../storage/active.ts";
 import { runLimit } from "../runner/budget.ts";
@@ -20,7 +20,7 @@ const usage = `Usage: pnpm orvia doctor
        pnpm orvia verify --fixture <baseline|reference|incomplete>
        pnpm orvia verify --run <id>
        pnpm orvia run [--verify] --fixture <reference|incomplete> "task description"
-       pnpm orvia run [--dry-run] [--verify] [--repair] --repo <path> [--provider codex|claude|gemini] [--timeout <seconds>] "task description"
+       pnpm orvia run [--dry-run] [--verify] [--repair] --repo <path> [--provider codex|claude|gemini] [--routing rules|advisory|history] [--timeout <seconds>] "task description"
        --dry-run defaults to the current repository. Live runs require --repo.`;
 
 const seconds = z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().min(1).max(300));
@@ -30,6 +30,7 @@ const runArgs = z.object({
     z.strictObject({ fixture: z.tuple([fixtureName]), verify: z.boolean().optional() }),
     z.strictObject({
       provider: z.tuple([providerId]).optional(),
+      routing: z.tuple([routingMode]).optional(),
       repo: z.tuple([z.string().regex(/\S/)]).optional(),
       timeout: z.tuple([seconds]).optional(),
       verify: z.boolean().optional(),
@@ -44,7 +45,7 @@ async function main() {
   const args = parseArgs({
     options: {
       repair: { type: "boolean", multiple: true }, run: collect, verify: { type: "boolean" },
-      fixture: collect, provider: collect, repo: collect, timeout: collect,
+      fixture: collect, provider: collect, routing: collect, repo: collect, timeout: collect,
       "dry-run": { type: "boolean" }, help: { type: "boolean", short: "h" },
     },
     allowPositionals: true,
@@ -89,11 +90,13 @@ async function main() {
     const repository = inspectSource(values.repo?.[0] ?? ".");
     if (verify) requireCart(repository.source, repository.base);
     const category = classify(description);
-    const { providers, preference, projectDefault } = candidates(repository.source, category);
-    for (const { id, access } of providers) {
+    const pool = candidates(repository.source, category);
+    for (const { id, access } of pool.providers) {
       console.log(`${id}: ${access.eligible ? "eligible" : "unavailable"} (${access.reason})`);
     }
-    const { id, reason, access } = choose(providers, values.provider?.[0], preference, projectDefault);
+    const route = routeTask(category, pool, values.provider?.[0], values.routing?.[0]);
+    for (const line of route.lines) console.log(line);
+    const { id, reason, access } = route.choice;
     const { paths, search } = context(repository.source, description);
     const timeout = values.timeout?.[0] ?? 300;
     console.log(`Source: ${repository.base.slice(0, 12)}`);
@@ -105,7 +108,8 @@ async function main() {
       return;
     }
     return withSlot(() => runSelected({
-      task, repository, provider: id, access, category, reason, paths,
+      task, repository, provider: id, access, category, paths,
+      reason: route.evidence ? `${reason} [${route.evidence}]` : reason,
       timeout: timeout * 1000, deadline, verify, repair,
     }));
   }

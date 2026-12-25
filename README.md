@@ -48,13 +48,20 @@ Remove `--dry-run` to launch the selected provider. A live run requires `--repo`
 
 Orvia checks the source commit again before launching an agent. If HEAD changed while routing, the run stops. Each invocation makes a fresh decision, so a preview does not reserve a provider or quota.
 
-The local router recognizes `ui`, `logic`, `docs` and `mixed` from task wording. An explicit provider takes priority. Otherwise Orvia tries the category preference, the project default and the first eligible provider in local order. An explicit choice that is unavailable stops the run.
+The local router recognizes `ui`, `logic`, `docs` and `mixed` from task wording. An explicit provider takes priority. An unavailable explicit choice stops the run. Otherwise Orvia tries the category preference, then the project default. When neither applies, Orvia uses the first eligible provider in local order by default.
+
+At that last step, `advisory` mode shows [recommendations from local history](docs/routing.md) while keeping your order. Use `--routing history` to let a recommendation change the choice, or `--routing rules` to skip the comparison. A recommendation requires at least ten comparable verified outcomes per eligible provider and a clear advantage. A flag overrides your local setting for one invocation.
+
+```bash
+pnpm orvia run --dry-run --routing history --repo /path/to/sample "Fix cart removals after reload"
+```
 
 Optional `~/.orvia/config.json` settings apply across repositories. The `order` list enables only the providers you name. Remove entries from `quotaBlocked` when their allowance resets.
 
 ```json
 {
   "order": ["codex", "claude", "gemini"],
+  "routing": "advisory",
   "preferences": { "ui": "claude", "logic": "codex", "docs": "gemini" },
   "quotaBlocked": []
 }

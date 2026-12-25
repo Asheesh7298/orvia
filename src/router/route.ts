@@ -4,7 +4,10 @@ import { z } from "zod";
 import { blocked, providerId, type Access, type ProviderId } from "../providers/adapter.ts";
 import { adapters } from "../providers/index.ts";
 import { storageRoot } from "../storage/runs.ts";
+import { routingSamples } from "../storage/routing.ts";
+import { describeSample, recommend } from "./recommend.ts";
 
+export const routingMode = z.enum(["rules", "advisory", "history"]);
 const category = z.enum(["ui", "logic", "docs", "mixed"]);
 export type Category = z.infer<typeof category>;
 
@@ -18,6 +21,7 @@ export function classify(description: string): Category {
 }
 
 const configSchema = z.strictObject({
+  routing: routingMode.default("advisory"),
   order: z.array(providerId).min(1).refine(ids => new Set(ids).size === ids.length)
     .default(providerId.options),
   preferences: z.partialRecord(category, providerId).default({}),
@@ -44,7 +48,10 @@ export function candidates(repo: string, kind: Category, only?: ProviderId) {
     if (config.quotaBlocked.includes(id)) return { id, access: blocked("quota blocked locally") };
     return { id, access: adapters[id].detect() };
   });
-  return { providers, preference: config.preferences[kind], projectDefault: project.defaultProvider };
+  return {
+    providers, preference: config.preferences[kind], projectDefault: project.defaultProvider,
+    routing: config.routing,
+  };
 }
 
 export function choose(
@@ -62,6 +69,38 @@ export function choose(
   if (preferred) return { ...preferred, reason: "task category preference" };
   const fallback = eligible.find(p => p.id === projectDefault);
   if (fallback) return { ...fallback, reason: "project default" };
-  if (eligible[0]) return { ...eligible[0], reason: "first eligible in configured order" };
+  if (eligible[0]) return { ...eligible[0], reason: "first eligible in configured order", byOrder: true };
   throw new Error("No eligible provider. Check login status, local settings and quota.");
+}
+
+// Only the final fallback is open to historical recommendations.
+export function routeTask(
+  kind: Category, pool: ReturnType<typeof candidates>, requested?: ProviderId, mode = pool.routing,
+) {
+  const { providers, preference, projectDefault } = pool;
+  const base = choose(providers, requested, preference, projectDefault);
+  const lines: string[] = [];
+  if (mode === "rules" || !("byOrder" in base)) return { choice: base, lines };
+
+  const eligible = providers.filter(p => p.access.eligible);
+  if (eligible.length < 2) {
+    lines.push("History: only one eligible provider.");
+    return { choice: base, lines };
+  }
+
+  const samples = routingSamples(kind, eligible);
+  const suggestion = recommend(samples);
+  const evidence = samples?.map(describeSample) ?? [];
+  lines.push(`History (${kind}, ${mode}):`, ...evidence.map(line => "  " + line));
+  const selected = eligible.find(p => p.id === suggestion.id);
+  if (!selected) {
+    lines.push(`No recommendation: ${suggestion.reason}.`);
+    return { choice: base, lines };
+  }
+  if (mode === "advisory") {
+    lines.push(`Recommendation: ${selected.id} (${suggestion.reason}). Use --routing history to apply.`);
+    return { choice: base, lines };
+  }
+  const reason = `history: ${suggestion.reason}`;
+  return { choice: { ...selected, reason }, lines, evidence: evidence.join(" | ") };
 }
