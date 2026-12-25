@@ -40,7 +40,7 @@
 }
 @media (max-width: 740px) {
   .hero { padding: 20px; min-height: 210px; align-items: start; }
-  .hero canvas { width: 100%; height: auto; top: auto; bottom: 0; mask-image: linear-gradient(transparent, black 40%); }
+  .hero canvas { width: max(100%, 585px); height: auto; right: -7%; top: auto; bottom: 0; mask-image: linear-gradient(transparent, black 40%); }
   .hero::before { background: linear-gradient(#19181f 35%,transparent 69%); }
   .hero h1 { font-size: 24px; margin-block: 8px 5px; }
   .hero p { font-size: 13px; }

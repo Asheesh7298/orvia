@@ -1,0 +1,48 @@
+import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
+import { projects, work, type Project, type Work } from "./data";
+
+export const pages = ["Overview", "Inbox", "My tasks", "Pull requests", "Analytics", "Agents", "Settings"] as const;
+export type Page = typeof pages[number];
+export type Dialog = "New task" | "New project" | "Search" | "Keyboard shortcuts" | "Reset workspace";
+type Session = {
+  projects: Project[];
+  work: Work[];
+  read: string[];
+  theme: "dark" | "light";
+  name: string;
+  collapsed: boolean;
+};
+const initial: Session = { projects, work, read: [], theme: "dark", name: "Asheesh Kumar", collapsed: false };
+
+export const useSession = create<Session & {
+  update: (patch: Partial<Session>) => void;
+  edit: (id: string, patch: Partial<Work>) => void;
+  reset: () => void;
+}>()(persist(set => ({
+  ...initial,
+  update: patch => set(patch),
+  edit: (id, patch) => set(state => ({
+    work: state.work.map(item => item.id === id ? { ...item, ...patch } : item),
+  })),
+  reset: () => set(initial),
+}), {
+  name: "orvia-preview-v1",
+  storage: createJSONStorage(() => sessionStorage),
+}));
+
+export const useOverlay = create<{
+  dialog: Dialog | null;
+  show: (dialog: Dialog | null) => void;
+}>(set => ({ dialog: null, show: dialog => set({ dialog }) }));
+
+export function route() {
+  const [, kind, id] = location.hash.split("/");
+  const page = pages.find(value => slug(value) === kind) ?? "Overview";
+  return { kind, id, page };
+}
+
+export const slug = (name: string) => name.toLowerCase().replaceAll(" ", "-");
+export const itemUrl = (item: Work) => "#/work/" + item.id;
+export const projectUrl = (project: Project) => "#/project/" + project.id;
+export const pageUrl = (page: Page) => "#/" + slug(page);

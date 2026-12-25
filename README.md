@@ -183,3 +183,5 @@ When would you switch agents after a failed fix? [Open an issue](https://github.
 ## Desktop UI preview
 
 Run `pnpm dev` and open the local URL printed by Vite. This browser prototype in `apps/desktop` uses sample data. It has no access to your local repositories, credentials or CLI history. Use `pnpm build` and `pnpm preview` to try a production build.
+
+Choose a project in the sidebar to see its tasks, issues and pull requests. Switch between list and board views. Use a card’s three-dot menu to change its local stage. Bookmarks appear under Saved in the list filters. Sample data lives in the current browser tab and survives a refresh.
