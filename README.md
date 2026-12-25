@@ -191,3 +191,11 @@ Run `pnpm typecheck` and `pnpm test` with Git installed. Tests use temporary rep
 ## Feedback
 
 When would you switch agents after a failed fix? [Open an issue](https://github.com/Asheesh7298/orvia/issues) with a task you tried, what went wrong and what helped.
+
+To submit a pull request, see [the contribution guide](CONTRIBUTING.md).
+
+## License
+
+Copyright © 2026 Asheesh Kumar.
+
+Orvia is licensed under the [Apache License, Version 2.0](LICENSE).
