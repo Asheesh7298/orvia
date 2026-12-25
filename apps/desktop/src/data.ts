@@ -98,3 +98,7 @@ export const work: Work[] = [
     stage: "Want to work", description: "Add elapsed milliseconds to the response log.", agent: "Claude",
   },
 ];
+
+export function needsAttention(item: Work) {
+  return item.pr && ["Review requested", "Changes requested"].includes(item.pr.review);
+}

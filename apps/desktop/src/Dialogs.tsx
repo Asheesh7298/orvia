@@ -1,3 +1,4 @@
+import { ResetWorkspace, SearchPanel, Shortcuts } from "./Commands";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, X } from "lucide-react";
 import { agents, type Agent, type Work } from "./data";
@@ -33,11 +34,11 @@ function NewProject() {
 }
 
 function NewTask({ project }: { project: string }) {
-  const { projects, work, update } = useSession();
+  const { projects, work, update, defaultAgent } = useSession();
   const [id, setId] = useState(project);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [agent, setAgent] = useState<Agent>("Codex");
+  const [agent, setAgent] = useState<Agent>(defaultAgent);
   return <form onSubmit={e => {
     e.preventDefault();
     if (!title.trim()) return;
@@ -85,6 +86,9 @@ export function Dialogs({ project }: { project: string }) {
         <h2 id="dialog-label">{dialog}</h2>
         <button className="icon-btn" aria-label="Close dialog" onClick={() => show(null)}><X size={18}/></button>
       </div>
+      {dialog === "Search" && <SearchPanel/>}
+      {dialog === "Keyboard shortcuts" && <Shortcuts/>}
+      {dialog === "Reset workspace" && <ResetWorkspace/>}
       {dialog === "New project" && <NewProject/>}
       {dialog === "New task" && <NewTask project={project}/>}
     </div>

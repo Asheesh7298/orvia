@@ -187,3 +187,5 @@ Run `pnpm dev` and open the local URL printed by Vite. This browser prototype in
 Choose a project in the sidebar to see its tasks, issues and pull requests. Switch between list and board views. Use a card’s three-dot menu to change its local stage. Bookmarks appear under Saved in the list filters. Sample data lives in the current browser tab and survives a refresh.
 
 Use **New task** to queue a sample task. Open its workspace to start or stop a preview, ask about files or checks, and inspect the sample patch and terminal output. Accept and Reject record a reversible decision in this tab. They never apply files or publish to GitHub.
+
+Press **Ctrl K** (or **⌘ K**) to search across projects, tasks, branches, issues and PRs. Press **N** for a new task or **?** for shortcuts. Settings includes a light theme and a reset for the sample workspace. Inbox and Analytics reflect the sample records. Agents lets you pick a default for new tasks.

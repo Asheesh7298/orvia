@@ -1,6 +1,9 @@
+import { AgentsPage, Analytics, InboxPage, SettingsPage } from "./Pages";
+import { useShortcuts, shortcut } from "./Commands";
+import { needsAttention } from "./data";
 import { Dialogs } from "./Dialogs";
 import { Workspace } from "./Workspace";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Bell, Bot, ChartColumn, ChevronRight, ChevronsUpDown, GitPullRequest, Inbox, Keyboard,
   LayoutGrid, Menu, PanelLeft, Plus, Search, Settings2, SquareCheckBig, X } from "lucide-react";
 import { Avatar, ProjectLabel } from "./Icons";
@@ -17,13 +20,24 @@ const primary = [
 export function App() {
   const [current, setCurrent] = useState(route);
   const { projects, work, collapsed, update, name, theme, read } = useSession();
-  const { show } = useOverlay();
+  const { show, dialog } = useOverlay();
   const [open, setOpen] = useState(false);
+  const menu = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const wide = matchMedia("(min-width: 881px)");
+    function close() { setOpen(false); }
+    wide.addEventListener("change", close);
+    return () => wide.removeEventListener("change", close);
+  }, []);
+  useEffect(() => { if (open) menu.current?.focus(); }, [open]);
+  useShortcuts(() => setOpen(false));
+  useEffect(() => { if (dialog) setOpen(false); }, [dialog]);
   const project = projects.find(p => p.id === current.id && current.kind === "project");
   const item = work.find(w => w.id === current.id && current.kind === "work");
   const page: Page = item ? (item.pr ? "Pull requests" : "My tasks") : current.page;
-  const unread = work.filter(w => w.pr && ["Review requested", "Changes requested"].includes(w.pr.review) && !read.includes(w.id)).length;
+  const unread = work.filter(w => needsAttention(w) && !read.includes(w.id)).length;
   const title = project?.name ?? page;
+  const missing = (current.kind === "project" && !project) || (current.kind === "work" && !item);
 
   useEffect(() => {
     function navigate() {
@@ -51,10 +65,10 @@ export function App() {
         </a>
         <button className="icon-btn collapse-btn" onClick={() => update({ collapsed: !collapsed })}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}><PanelLeft size={17}/></button>
-        <button className="icon-btn mobile" aria-label="Close navigation" onClick={() => setOpen(false)}><X size={19}/></button>
+        <button ref={menu} className="icon-btn mobile" aria-label="Close navigation" onClick={() => setOpen(false)}><X size={19}/></button>
       </div>
       <nav>
-        {primary.map(([label, Icon]) => <a key={label} className="nav-link" href={pageUrl(label)} title={label}
+        {primary.map(([label, Icon]) => <a key={label} aria-label={label} className="nav-link" href={pageUrl(label)} title={label}
           aria-current={!project && page === label ? "page" : undefined}>
           <Icon size={18}/><span>{label}</span>
           {label === "Inbox" && unread > 0 && <span className="count ml-auto">{unread}</span>}
@@ -66,7 +80,7 @@ export function App() {
       </div>
       <nav aria-label="Projects">
         {projects.map(p => <a key={p.id} href={projectUrl(p)} className="nav-link"
-          title={p.name} aria-current={p.id === project?.id ? "page" : undefined}>
+          aria-label={p.name} title={p.name} aria-current={p.id === project?.id ? "page" : undefined}>
           <ProjectLabel id={p.id}/><ChevronRight size={14} className="ml-auto"/>
         </a>)}
       </nav>
@@ -88,14 +102,14 @@ export function App() {
       </a>
     </aside>
     <Dialogs project={project?.id ?? item?.project ?? projects[0]!.id}/>
-    <div className="surface">
+    <div className="surface" inert={open}>
       <header className="topbar">
         <button className="mobile icon-btn" aria-label="Open navigation" onClick={() => setOpen(true)}><Menu size={20}/></button>
         <a href={pageUrl("Overview")} className="root-link">Workspace</a><ChevronRight size={14} className="divider-icon"/>
         <a href={project ? projectUrl(project) : pageUrl(page)} className="truncate">{title}</a>
         <span className="flex-1"/>
         <button className="search-trigger" aria-label="Search workspace" onClick={() => show("Search")}>
-          <Search size={16}/><span>Search</span><kbd>{navigator.platform.includes("Mac") ? "⌘" : "Ctrl"} K</kbd>
+          <Search size={16}/><span>Search</span><kbd>{shortcut} K</kbd>
         </button>
         <a href={pageUrl("Inbox")} className="icon-btn bell" aria-label="Notifications">
           <Bell size={18}/>{unread > 0 && <span/>}
@@ -103,10 +117,13 @@ export function App() {
         <button className="primary" onClick={() => show("New task")}><Plus size={17}/>New task</button>
       </header>
       <main className="page" key={location.hash}>
-        {item ? <Workspace item={item}/> :
+        {missing ? <div className="empty">This item is unavailable in this tab. <a className="orange" href={pageUrl("Overview")}>Back to overview</a></div> :
+          item ? <Workspace item={item}/> :
           project ? <WorkList project={project} page={page}/> :
           page === "Overview" ? <Overview/> :
-          page === "My tasks" || page === "Pull requests" ? <WorkList page={page}/> : <h1>{page}</h1>}
+          page === "My tasks" || page === "Pull requests" ? <WorkList page={page}/> :
+          page === "Agents" ? <AgentsPage/> : page === "Analytics" ? <Analytics/> :
+          page === "Inbox" ? <InboxPage/> : <SettingsPage/>}
       </main>
     </div>
   </div>;

@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { projects, work, type Project, type Work } from "./data";
+import { projects, work, type Agent, type Project, type Work } from "./data";
 
 export const pages = ["Overview", "Inbox", "My tasks", "Pull requests", "Analytics", "Agents", "Settings"] as const;
 export type Page = typeof pages[number];
@@ -12,8 +12,9 @@ type Session = {
   theme: "dark" | "light";
   name: string;
   collapsed: boolean;
+  defaultAgent: Agent;
 };
-const initial: Session = { projects, work, read: [], theme: "dark", name: "Asheesh Kumar", collapsed: false };
+const initial: Session = { projects, work, read: [], theme: "dark", name: "Asheesh Kumar", collapsed: false, defaultAgent: "Codex" };
 
 export const useSession = create<Session & {
   update: (patch: Partial<Session>) => void;
