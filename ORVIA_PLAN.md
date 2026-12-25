@@ -92,6 +92,12 @@ The dry run shows available providers, the chosen agent, its selection reason, i
 
 **Release gate** — A fresh checkout can run the offline demo. Each provider is marked live-verified, fixture-tested or blocked. Only live runs count toward performance history.
 
+### Improve routing with historical usage data
+
+**Implemented** — [Local history routing](docs/routing.md) compares recent verified outcomes and usage per fix. Advice is on by default. Only an explicit opt-in lets history change the fallback provider.
+
+**Acceptance check** — Run `pnpm test:routing` for a synthetic comparison against configured order on held-out tasks. The CLI tests cover sparse data, user overrides, unavailable history and a single agent launch. Real-world performance remains unmeasured.
+
 ## Execution flow
 
 ```mermaid
@@ -110,13 +116,14 @@ flowchart TD
     Repair -->|No| Review[Show evidence for review]
     Result -->|Infrastructure error| Pause[Save patch for verification retry]
     Deliver & Review & Pause & Stop --> History[SQLite history]
+    History -. Comparable live outcomes .-> Router
 ```
 
 ## Routing and cost policy
 
 1. Honor an explicit provider choice if eligible. If unavailable, explain the blocker.
 2. Filter by installed CLI, configured access, required capabilities, known quota blocks and allowed billing method. Treat unknown quota as unknown.
-3. Use local rules to classify UI, logic, documentation and mixed tasks. Choose the user's configured provider preference for that category, then the project default. Log the decision. Use a stable configured order to break ties.
+3. Use local rules to classify UI, logic, documentation and mixed tasks. Choose the user's configured provider preference for that category, then the project default. If neither applies, use configured order unless the user enables history routing and a clear recommendation exists. Log the decision.
 4. Start with one active task, a five-minute agent timeout, a two-minute verification timeout and zero automatic retries. With `--repair`, allow one additional attempt within a ten-minute total run deadline. Stop on quota or infrastructure errors. Switching providers requires explicit user choice.
 5. Target ₹0 in additional paid services. Use supported personal access within available allowances. Disable paid API fallback by default. Live account eligibility and quotas need confirmation. Keep billed amounts, estimates and subscription usage separate. Display unavailable metrics as unknown.
 6. Record each attempt. Show success counts and elapsed time per provider and task type. Keep history advisory until enough comparable runs exist. A small sample of different tasks cannot establish a provider ranking.
@@ -149,7 +156,7 @@ A failed build blocks dependent checks. Show skipped checks explicitly. Missing 
 
 ## Extensions
 
-- **Adaptive routing** — Evaluate historical recommendations on held-out tasks. Track verified fixes, attempts per fix, elapsed time and known spend. Reserve repeated multi-provider comparisons for explicit experiments.
+- **Routing validation** — Evaluate recommendations on real held-out tasks with comparable verification. Track verified fixes, attempts per fix, elapsed time and known spend. Reserve repeated multi-provider comparisons for explicit experiments.
 - **Context optimization** — Add Tree-sitter and dependency indexing if search results are too large or miss important dependencies.
 - **Collaboration** — Split genuinely independent tasks across agents and verify the combined patch. Measure whether concurrency helps on the local machine.
 - **Optional integrations** — Add Semgrep for policy checks, Langfuse for traces, ACP for compatible providers and Daytona for remote execution as needs arise. Consider a Next.js dashboard once the CLI report is stable.

@@ -27,3 +27,16 @@ Use `pnpm orvia run --dry-run --routing history "Fix cart reload"` in a clean re
 For each eligible provider, the comparison shows fixes over runs, attempts per fix, reported tokens per fix and attempt time per fix. A live selection based on history saves that evidence with its reason. Use `pnpm orvia status --run <id>` to inspect it later. Repairs stay with the original provider.
 
 If the history read fails, the preview keeps the configured order. Live execution still needs writable history to record a run. Run `pnpm test tests/routing-cli.test.ts` to exercise these decisions with temporary databases and stand-in CLIs.
+
+## Reproduce the offline comparison
+
+Run `pnpm test:routing`. The script creates a temporary database, seeds synthetic histories, and freezes both policies' choices before scoring them on five separate tasks. It calls no providers. The scenarios include a reliability lead that reverses on the next task, a repair tie-breaker, a token tie-breaker and sparse history.
+
+| Policy | Verified fixes | Attempts per fix | Total tokens | Attempt time | Spend |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Configured order | 4/5 | 1.50 | 600 | 5,200 ms | Unknown |
+| History enabled | 4/5 | 1.25 | 540 | 4,700 ms | Unknown |
+
+These figures come from invented outcomes. They check the implementation and cannot establish real savings. In particular, the two policies fail on different tasks. Ordinary runs observe only the chosen provider's outcome. Orvia never sends a task to another provider to fill in a missing comparison.
+
+History spans local repositories. The current verifier covers the cart fixture, so evidence is limited to tasks checked there. A small set of similar fixes may generalize poorly to another project. Use `--routing rules` to ignore that history.

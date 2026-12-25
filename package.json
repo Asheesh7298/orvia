@@ -12,6 +12,7 @@
     "test": "vitest run --exclude 'evaluators/**'",
     "test:cart": "node tests/cart.integration.ts",
     "test:recovery": "node tests/recovery.integration.ts",
+    "test:routing": "node tests/routing.evaluation.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
