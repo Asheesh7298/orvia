@@ -22,6 +22,7 @@
     "dev": "vite apps/desktop",
     "build": "vite build apps/desktop",
     "test:ui": "pnpm build && playwright test --config apps/desktop/playwright.config.ts",
+    "test:desktop": "pnpm build:desktop && env -u ELECTRON_RUN_AS_NODE playwright test --config apps/desktop/electron.config.ts",
     "preview": "vite preview apps/desktop"
   },
   "dependencies": {

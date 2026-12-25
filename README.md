@@ -33,6 +33,8 @@ Press **Ctrl K** (or **⌘ K**) to search across projects, tasks, branches, issu
 
 To test the production UI, install Chromium once with `pnpm exec playwright install chromium` and run `pnpm test:ui`. This starts a local preview on port 4198 for the browser tests.
 
+Run `pnpm test:desktop` in a graphical session to test the built Electron app. Playwright supplies folder dialog responses and uses an isolated CLI search path with a stand-in provider.
+
 ## Run the offline demo
 
 The `demo` command replays a recorded cart fix. The router uses the recorded access results and prints the matching patch, screenshot paths and original usage. After installation this needs no network, credentials or Docker and writes no history.

@@ -110,6 +110,8 @@ The React renderer keeps demo state in session storage. The browser preview runs
 
 Run `pnpm desktop` to build and load the same React workspace in Electron. A sandboxed preload exposes two requests to the local workspace. The main process opens the native directory picker and runs the existing CLI access checks in a worker. React receives the chosen folder and provider status summaries. Task execution, file edits and PRs remain simulated in this window.
 
+**Acceptance check** — `pnpm test:desktop` exercises the renderer boundary, folder selection, cancellation, duplicate detection and access refresh. `pnpm test:ui` checks that native controls stay out of the browser preview.
+
 ### Accounts and connections
 
 Plan for an Orvia account with GitHub, Google or email signup. Keep GitHub repository authorization separate from identity. Let users skip both repository and coding agent connections during onboarding and manage them later in Settings. Start with read-only access to selected repositories. Keep agent subscriptions in each provider’s local sign-in flow.
