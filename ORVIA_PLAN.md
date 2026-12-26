@@ -102,9 +102,21 @@ The dry run shows available providers, the chosen agent, its selection reason, i
 
 **Implemented** — [Explore the sample workspace](README.md#desktop-ui-preview) with `pnpm dev`. Start with active tasks and open PRs, switch between project boards, and inspect a sample patch alongside a conversation, terminal output and checks.
 
-The React renderer keeps demo state in browser session storage. It has no bridge to the CLI, filesystem or GitHub. Electron integration and live operations remain separate tasks.
+The React renderer keeps demo state in session storage. The browser preview runs independently of Electron.
 
 **Acceptance check** — `pnpm test:ui` builds the renderer and exercises project and task creation, review, bookmarks, navigation, keyboard shortcuts, preferences and mobile layouts in Chromium.
+
+### Desktop shell
+
+Run `pnpm desktop` to build and load the same React workspace in Electron. A sandboxed preload exposes typed requests to the local workspace. The main process opens the native directory picker and runs the existing CLI access checks in a worker. React receives the chosen folder and provider status summaries. Task execution, file edits and PRs remain simulated in this window.
+
+**Acceptance check** — `pnpm test:desktop` exercises the renderer boundary, folder selection, cancellation, duplicate detection and access refresh. `pnpm test:ui` checks that native controls stay out of the browser preview.
+
+### Accounts and connections
+
+Use [local email codes](README.md#local-account-testing) or configure hosted Supabase Auth for email, GitHub and Google. The desktop app opens OAuth in the system browser. Electron keeps tokens in memory and returns a profile to the workspace. Sign-out clears the session’s demo data.
+
+Users can continue straight to the workspace or check their local coding CLI accounts. Settings includes the same optional checks. GitHub repository authorization remains a separate task. Start with read-only access to selected repositories.
 
 ## Execution flow
 

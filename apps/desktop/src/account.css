@@ -1,0 +1,40 @@
+.account { min-height: 100dvh; background: var(--bg); }
+.account-sky {
+  position: relative; height: clamp(145px, 31vh, 380px);
+  overflow: hidden; background: #15131f;
+}
+.account-sky canvas {
+  width: 100%; min-width: 870px; height: 100%; position: absolute; right: 0;
+  object-fit: cover; object-position: 72% center;
+  image-rendering: pixelated; mask-image: linear-gradient(0deg, transparent, black 24%);
+}
+.account-sky .brand {
+  position: absolute; left: 3vw; top: 3vh; color: white;
+  text-shadow: 0 1px 4px #171226;
+}
+.account-body { width: min(390px, 90%); margin: auto; padding: clamp(20px, 5vh, 72px) 0 36px; }
+.account-body h1 { font-size: 32px; text-align: center; }
+.account-body > p { color: var(--muted); margin: 9px 0 26px; text-align: center; overflow-wrap: anywhere; }
+.account-body form { display: grid; gap: 18px; margin-bottom: 14px; }
+.account-body button { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; }
+.account-body :is(.primary, .secondary, .field) { width: 100%; min-height: 44px; }
+.account-body .field { padding-inline: 14px; }
+.account-body .flex button { color: var(--muted); font-size: 13px; }
+.account-body .flex button:hover { color: var(--accent); }
+.social { display: flex; gap: 12px; }
+.account-divider { display: flex; align-items: center; gap: 14px; margin: 20px 0; font-size: 13px; color: var(--dim); }
+.account-divider::before, .account-divider::after { content: ""; height: 1px; flex: 1; background: var(--line); }
+.local-note {
+  display: flex; align-items: center; gap: 12px; padding: 14px;
+  border-radius: 9px; background: var(--panel); color: var(--muted); margin-bottom: 22px;
+}
+.local-note code { color: var(--accent); margin-left: 5px; }
+.account:has(.connections) .account-sky { height: clamp(130px, 22vh, 245px); }
+.account-body:has(.connections) { width: min(470px, 90%); padding-top: 26px; }
+.connections section { padding: 20px; }
+.connections section + section { border-top: 1px solid var(--line); }
+.connections h2, .access-row { display: flex; align-items: center; gap: 9px; font-size: 16px; }
+.connections p { color: var(--muted); margin-top: 8px; line-height: 1.55; }
+.connections .secondary { margin-top: 14px; min-height: 36px; }
+.access-row { font-size: 13px; margin-top: 14px; }
+.access-row span { margin-left: auto; text-align: right; overflow-wrap: anywhere; }

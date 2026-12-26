@@ -15,6 +15,8 @@ test.afterEach(async ({ page }) => {
 
 test("creates a project, queues a task, and saves a reversible patch review", async ({ page }) => {
   await button(page, "New project").click();
+  expect(await page.evaluate(() => window.orvia)).toBeUndefined();
+  await expect(button(page, "Choose folder")).toHaveCount(0);
   const name = page.getByLabel("Project name");
   await name.fill("Orvia");
   await expect(button(page, "Create project")).toBeDisabled();
@@ -102,6 +104,7 @@ test("keeps navigation, inbox and agent preferences in sync", async ({ page }) =
   await expect(page.getByText(/all caught up/)).toBeVisible();
   await button(page, "Expand sidebar").click();
   await page.getByRole("link", { name: "Agents", exact: true }).click();
+  await expect(button(page, "Refresh access")).toHaveCount(0);
   await button(page, "Set as default").last().click();
   await button(page, "Try Gemini").click();
   await expect(button(page, "Gemini")).toHaveAttribute("aria-pressed", "true");

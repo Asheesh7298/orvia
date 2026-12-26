@@ -11,13 +11,14 @@ import { Overview, WorkList } from "./WorkList";
 import { pageUrl, projectUrl, route, useOverlay, useSession, type Page } from "./store";
 import mark from "./mark.svg";
 import "./shell.css";
+import type { Profile } from "../bridge";
 
 const primary = [
   ["Overview", LayoutGrid], ["Inbox", Inbox], ["My tasks", SquareCheckBig],
   ["Pull requests", GitPullRequest], ["Analytics", ChartColumn],
 ] as const;
 
-export function App() {
+export function App({ profile }: { profile: Profile | null }) {
   const [current, setCurrent] = useState(route);
   const { projects, work, collapsed, update, name, theme, read } = useSession();
   const { show, dialog } = useOverlay();
@@ -86,7 +87,7 @@ export function App() {
       </nav>
       <nav className="mt-auto pt-12">
         <a className="nav-link" href={pageUrl("Agents")} title="Agents" aria-current={page === "Agents" ? "page" : undefined}>
-          <Bot size={18}/><span>Agents</span><span className="online ml-auto"/>
+          <Bot size={18}/><span>Agents</span>
         </a>
         <button className="nav-link" onClick={() => show("Keyboard shortcuts")} title="Keyboard shortcuts">
           <Keyboard size={18}/><span>Shortcuts</span>
@@ -101,7 +102,7 @@ export function App() {
         <ChevronsUpDown size={16} className="ml-auto"/>
       </a>
     </aside>
-    <Dialogs project={project?.id ?? item?.project ?? projects[0]!.id}/>
+    <Dialogs name={profile?.name} project={project?.id ?? item?.project ?? projects[0]!.id}/>
     <div className="surface" inert={open}>
       <header className="topbar">
         <button className="mobile icon-btn" aria-label="Open navigation" onClick={() => setOpen(true)}><Menu size={20}/></button>
@@ -117,13 +118,13 @@ export function App() {
         <button className="primary" onClick={() => show("New task")}><Plus size={17}/>New task</button>
       </header>
       <main className="page" key={location.hash}>
-        {missing ? <div className="empty">This item is unavailable in this tab. <a className="orange" href={pageUrl("Overview")}>Back to overview</a></div> :
+        {missing ? <div className="empty">This item is unavailable in this session. <a className="orange" href={pageUrl("Overview")}>Back to overview</a></div> :
           item ? <Workspace item={item}/> :
           project ? <WorkList project={project} page={page}/> :
           page === "Overview" ? <Overview/> :
           page === "My tasks" || page === "Pull requests" ? <WorkList page={page}/> :
           page === "Agents" ? <AgentsPage/> : page === "Analytics" ? <Analytics/> :
-          page === "Inbox" ? <InboxPage/> : <SettingsPage/>}
+          page === "Inbox" ? <InboxPage/> : <SettingsPage profile={profile}/>}
       </main>
     </div>
   </div>;
