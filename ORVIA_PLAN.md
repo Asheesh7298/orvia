@@ -116,7 +116,11 @@ Run `pnpm desktop` to build and load the same React workspace in Electron. A san
 
 Use [local email codes](README.md#local-account-testing) or configure hosted Supabase Auth for email, GitHub and Google. The desktop app opens OAuth in the system browser. Electron keeps tokens in memory and returns a profile to the workspace. Sign-out clears the session’s demo data.
 
-Users can continue straight to the workspace or check their local coding CLI accounts. Settings includes the same optional checks. GitHub repository authorization remains a separate task. Start with read-only access to selected repositories.
+Users can continue straight to the workspace or check their local coding CLI accounts. Settings includes the same optional checks.
+
+### Read-only GitHub access
+
+Use the local GitHub CLI account independently of Orvia sign-in. The desktop process runs fixed GraphQL queries for repository names, issues and pull requests. It checks repository IDs and the active GitHub login before returning results. It builds GitHub links from previously loaded items. Keep the connection and results in memory and clear them on disconnect or sign-out.
 
 ## Execution flow
 
