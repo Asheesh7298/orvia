@@ -19,7 +19,7 @@ For an optional local setup check, run `pnpm orvia doctor`. It reports tool vers
 
 Run `pnpm desktop:local` with Docker Compose and a graphical session. Use a test address like `river@example.test`. Open [the local inbox](http://127.0.0.1:57825) for the code. The development stack runs Supabase Auth on port 57821, Postgres and Mailpit. It captures all messages locally. Anyone on the machine can read this test inbox. Keep the sample credentials and configuration local.
 
-`pnpm auth:stop` stops the development stack. Docker retains test accounts in the `orvia-auth_accounts` volume.
+Enter the code in Orvia to create an account or sign back in. Use **Settings → Sign out** to end the session and clear the demo workspace. `pnpm auth:stop` stops the development stack. Docker retains test accounts in the `orvia-auth_accounts` volume.
 
 ### Hosted account setup
 

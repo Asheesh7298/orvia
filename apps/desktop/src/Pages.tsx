@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, Check, CheckCheck, Circle, GitPullRequest, MessageSquare, Moon, RefreshCw, Sun } from "lucide-react";
-import type { ProviderReport } from "../bridge";
+import type { Profile, ProviderReport } from "../bridge";
 import { agents, isActive, needsAttention, type Agent } from "./data";
 import { AgentIcon, Avatar, ProjectLabel } from "./Icons";
 import { itemUrl, useOverlay, useSession } from "./store";
@@ -141,13 +141,31 @@ export function AgentsPage() {
   </>;
 }
 
-export function SettingsPage() {
+export function SettingsPage({ profile }: { profile: Profile | null }) {
   const { name, theme, update } = useSession();
   const { show } = useOverlay();
   const [value, setValue] = useState(name);
+  const [signingOut, setSigningOut] = useState(false);
+  const [error, setError] = useState("");
+  async function signOut() {
+    setSigningOut(true);
+    try {
+      const result = await window.orvia!.account({ action: "signOut" });
+      setError(result.error ?? "");
+    } catch {
+      setError("Couldn’t sign out. Try again.");
+    } finally {
+      setSigningOut(false);
+    }
+  }
   return <>
     <div className="page-head"><h1>Settings</h1></div>
     <div className="preferences rows">
+      {profile && <div>
+        <div className="mr-auto">Orvia account<p className="muted mt-1 break-all">{profile.email}</p></div>
+        <button className="secondary" disabled={signingOut} onClick={signOut}>Sign out</button>
+        {error && <p className="red" role="alert">{error}</p>}
+      </div>}
       <form onSubmit={e => {
         e.preventDefault();
         if (value.trim()) update({ name: value.trim() });

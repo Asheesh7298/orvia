@@ -11,13 +11,14 @@ import { Overview, WorkList } from "./WorkList";
 import { pageUrl, projectUrl, route, useOverlay, useSession, type Page } from "./store";
 import mark from "./mark.svg";
 import "./shell.css";
+import type { Profile } from "../bridge";
 
 const primary = [
   ["Overview", LayoutGrid], ["Inbox", Inbox], ["My tasks", SquareCheckBig],
   ["Pull requests", GitPullRequest], ["Analytics", ChartColumn],
 ] as const;
 
-export function App() {
+export function App({ profile }: { profile: Profile | null }) {
   const [current, setCurrent] = useState(route);
   const { projects, work, collapsed, update, name, theme, read } = useSession();
   const { show, dialog } = useOverlay();
@@ -101,7 +102,7 @@ export function App() {
         <ChevronsUpDown size={16} className="ml-auto"/>
       </a>
     </aside>
-    <Dialogs project={project?.id ?? item?.project ?? projects[0]!.id}/>
+    <Dialogs name={profile?.name} project={project?.id ?? item?.project ?? projects[0]!.id}/>
     <div className="surface" inert={open}>
       <header className="topbar">
         <button className="mobile icon-btn" aria-label="Open navigation" onClick={() => setOpen(true)}><Menu size={20}/></button>
@@ -123,7 +124,7 @@ export function App() {
           page === "Overview" ? <Overview/> :
           page === "My tasks" || page === "Pull requests" ? <WorkList page={page}/> :
           page === "Agents" ? <AgentsPage/> : page === "Analytics" ? <Analytics/> :
-          page === "Inbox" ? <InboxPage/> : <SettingsPage/>}
+          page === "Inbox" ? <InboxPage/> : <SettingsPage profile={profile}/>}
       </main>
     </div>
   </div>;

@@ -103,7 +103,7 @@ function NewTask({ project }: { project: string }) {
   </form>;
 }
 
-export function Dialogs({ project }: { project: string }) {
+export function Dialogs({ project, name }: { project: string; name: string | undefined }) {
   const { dialog, show } = useOverlay();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -123,7 +123,7 @@ export function Dialogs({ project }: { project: string }) {
       </div>
       {dialog === "Search" && <SearchPanel/>}
       {dialog === "Keyboard shortcuts" && <Shortcuts/>}
-      {dialog === "Reset workspace" && <ResetWorkspace/>}
+      {dialog === "Reset workspace" && <ResetWorkspace name={name}/>}
       {dialog === "New project" && <NewProject/>}
       {dialog === "New task" && <NewTask project={project}/>}
     </div>
