@@ -8,7 +8,7 @@ const test = base.extend<{ desktop: ElectronApplication }>({
     const desktop = await _electron.launch({
       args: [".", "--user-data-dir=" + join(home, "profile")],
       chromiumSandbox: true,
-      env: { ...process.env, HOME: home, PATH: home },
+      env: { ...process.env, HOME: home, PATH: home, ORVIA_AUTH_URL: "", ORVIA_PUBLISHABLE_KEY: "" },
     });
     try {
       await use(desktop);
@@ -18,16 +18,22 @@ const test = base.extend<{ desktop: ElectronApplication }>({
   },
 });
 
-test("limits the renderer to the two workspace requests", async ({ desktop }) => {
+test("limits the renderer to validated workspace requests", async ({ desktop }) => {
   const page = await desktop.firstWindow();
   await expect(page.getByRole("heading", { name: "Active tasks" })).toBeVisible();
-  expect(await page.evaluate(() => Object.keys(window.orvia!).sort())).toEqual(["checkProviders", "chooseFolder"]);
+  expect(await page.evaluate(() => Object.keys(window.orvia!).sort())).toEqual([
+    "account", "checkProviders", "chooseFolder", "onSignedOut",
+  ]);
+  await expect(page.evaluate(() => window.orvia!.account({
+    action: "social", provider: "file:///tmp" as "github",
+  }))).rejects.toThrow("Invalid account request");
   expect(await page.evaluate(() => "require" in window || "process" in window)).toBe(false);
   expect(await page.evaluate(() => window.open("about:blank") === null)).toBe(true);
   // Force a different document from the main process to exercise the IPC sender check.
   await desktop.evaluate(({ BrowserWindow }) =>
     BrowserWindow.getAllWindows()[0]!.loadURL("data:text/html,untrusted"));
   await expect(page.evaluate(() => window.orvia!.checkProviders())).rejects.toThrow("Invalid workspace request");
+  await expect(page.evaluate(() => window.orvia!.account({ action: "status" }))).rejects.toThrow("Invalid workspace request");
 });
 
 test("selects a folder, keeps it on cancellation and rejects duplicates", async ({ desktop }) => {

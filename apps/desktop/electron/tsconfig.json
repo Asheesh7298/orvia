@@ -5,6 +5,8 @@
     "outDir": "../../../dist",
     "noEmit": false,
     "noEmitOnError": true,
+    // Supabase's WebAuthn declarations conflict with the TypeScript DOM definitions.
+    "skipLibCheck": true,
     "rewriteRelativeImportExtensions": true
   },
   "include": ["*.ts", "*.cts"]

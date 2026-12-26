@@ -15,6 +15,20 @@ pnpm orvia demo
 
 For an optional local setup check, run `pnpm orvia doctor`. It reports tool versions, Docker daemon access, Codex and Claude login status, and Gemini availability through Antigravity. It can contact providers to check account access without sending a coding task. Unrecognized versions appear as `unknown` to keep raw CLI output private. A login does not establish remaining quota.
 
+## Local account testing
+
+Run `pnpm desktop:local` with Docker Compose and a graphical session. Use a test address like `river@example.test`. Open [the local inbox](http://127.0.0.1:57825) for the code. The development stack runs Supabase Auth on port 57821, Postgres and Mailpit. It captures all messages locally. Anyone on the machine can read this test inbox. Keep the sample credentials and configuration local.
+
+Enter the code in Orvia to create an account or sign back in. Use **Settings → Sign out** to end the session and clear the demo workspace. `pnpm auth:stop` stops the development stack. Docker retains test accounts in the `orvia-auth_accounts` volume.
+
+After sign-in, select **Continue to workspace** to skip connection checks. **Settings → Connections** lets you check agent access later. Task and PR data are still samples. The unconfigured desktop and browser preview open the demo directly.
+
+### Hosted account setup
+
+Set `ORVIA_AUTH_URL=https://<project-ref>.supabase.co/auth/v1` and `ORVIA_PUBLISHABLE_KEY=sb_publishable_...` in the environment that launches `pnpm desktop`. Keep provider secrets in Supabase. Enable Google and GitHub there, register the Supabase callback URL with each provider, and allow `http://127.0.0.1:57831/callback` as an Auth redirect. Use [the code template](apps/desktop/auth/code.html) for both confirmation and magic link emails.
+
+Social sign-in opens the system browser. The app listens on the loopback address for up to three minutes and exchanges the returned code using PKCE. The Electron main process keeps the session in memory until sign-out or app exit. GitHub sign-in provides identity only. Repository selection and agent subscriptions are separate.
+
 ## Desktop UI preview
 
 Run `pnpm desktop` on Linux with a graphical session to build the workspace and open it in Electron. The first launch downloads the Electron runtime. Restart the command after editing the desktop app.
@@ -33,7 +47,7 @@ Press **Ctrl K** (or **⌘ K**) to search across projects, tasks, branches, issu
 
 To test the production UI, install Chromium once with `pnpm exec playwright install chromium` and run `pnpm test:ui`. This starts a local preview on port 4198 for the browser tests.
 
-Run `pnpm test:desktop` in a graphical session to test the built Electron app. Playwright supplies folder dialog responses and uses an isolated CLI search path with a stand-in provider.
+Run `pnpm test:desktop` in a graphical session to test the built Electron app. Playwright supplies folder dialog responses, uses an isolated CLI search path and simulates the browser and token response for OAuth. Run `pnpm test:auth` to exercise email signup, invalid code recovery, session reload, optional setup and sign-out against the local Docker stack. Stop the stack with `pnpm auth:stop`.
 
 ## Run the offline demo
 

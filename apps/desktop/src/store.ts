@@ -19,14 +19,14 @@ const initial: Session = { projects, work, read: [], theme: "dark", name: "Ashee
 export const useSession = create<Session & {
   update: (patch: Partial<Session>) => void;
   edit: (id: string, patch: Partial<Work>) => void;
-  reset: () => void;
+  reset: (name?: string) => void;
 }>()(persist(set => ({
   ...initial,
   update: patch => set(patch),
   edit: (id, patch) => set(state => ({
     work: state.work.map(item => item.id === id ? { ...item, ...patch } : item),
   })),
-  reset: () => set(initial),
+  reset: (name = initial.name) => set({ ...initial, name }),
 }), {
   name: "orvia-preview-v2",
   storage: createJSONStorage(() => sessionStorage),
