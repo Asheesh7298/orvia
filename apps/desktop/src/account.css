@@ -5,6 +5,7 @@
 }
 .account-sky canvas {
   width: 100%; min-width: 870px; height: 100%; position: absolute; right: 0;
+  object-fit: cover; object-position: 72% center;
   image-rendering: pixelated; mask-image: linear-gradient(0deg, transparent, black 24%);
 }
 .account-sky .brand {
@@ -28,3 +29,12 @@
   border-radius: 9px; background: var(--panel); color: var(--muted); margin-bottom: 22px;
 }
 .local-note code { color: var(--accent); margin-left: 5px; }
+.account:has(.connections) .account-sky { height: clamp(130px, 22vh, 245px); }
+.account-body:has(.connections) { width: min(470px, 90%); padding-top: 26px; }
+.connections section { padding: 20px; }
+.connections section + section { border-top: 1px solid var(--line); }
+.connections h2, .access-row { display: flex; align-items: center; gap: 9px; font-size: 16px; }
+.connections p { color: var(--muted); margin-top: 8px; line-height: 1.55; }
+.connections .secondary { margin-top: 14px; min-height: 36px; }
+.access-row { font-size: 13px; margin-top: 14px; }
+.access-row span { margin-left: auto; text-align: right; overflow-wrap: anywhere; }

@@ -21,6 +21,8 @@ Run `pnpm desktop:local` with Docker Compose and a graphical session. Use a test
 
 Enter the code in Orvia to create an account or sign back in. Use **Settings → Sign out** to end the session and clear the demo workspace. `pnpm auth:stop` stops the development stack. Docker retains test accounts in the `orvia-auth_accounts` volume.
 
+After sign-in, select **Continue to workspace** to skip connection checks. **Settings → Connections** lets you check agent access later. Task and PR data are still samples. The unconfigured desktop and browser preview open the demo directly.
+
 ### Hosted account setup
 
 Set `ORVIA_AUTH_URL=https://<project-ref>.supabase.co/auth/v1` and `ORVIA_PUBLISHABLE_KEY=sb_publishable_...` in the environment that launches `pnpm desktop`. Keep provider secrets in Supabase. Enable Google and GitHub there, register the Supabase callback URL with each provider, and allow `http://127.0.0.1:57831/callback` as an Auth redirect. Use [the code template](apps/desktop/auth/code.html) for both confirmation and magic link emails.

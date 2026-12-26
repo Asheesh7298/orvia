@@ -2,11 +2,12 @@ import { useEffect, useState, type ReactNode } from "react";
 import { ArrowRight, ArrowLeft, LoaderCircle, Mail } from "lucide-react";
 import type { AccountRequest, AccountState, Profile } from "../bridge";
 import { Landscape } from "./Landscape";
+import { Connections } from "./Connections";
 import { useOverlay, useSession } from "./store";
 import mark from "./mark.svg";
 import "./account.css";
 
-export function AccountLayout({ children }: { children: ReactNode }) {
+function AccountLayout({ children }: { children: ReactNode }) {
   return <main className="account">
     <div className="account-sky">
       <Landscape/>
@@ -92,12 +93,14 @@ function SignIn({ mode, enter }: { mode: AccountState["mode"]; enter: (state: Ac
 }
 
 const sessionOwner = "orvia-session-owner";
+const setupDone = "orvia-setup-done";
 
 function switchProfile(profile: Profile | null) {
   const previous = sessionStorage.getItem(sessionOwner);
   if (previous === (profile?.id ?? null)) return;
   useOverlay.getState().show(null);
   useSession.getState().reset(profile?.name);
+  sessionStorage.removeItem(setupDone);
   location.hash = "#/overview";
   if (profile) {
     sessionStorage.setItem(sessionOwner, profile.id);
@@ -110,8 +113,10 @@ function switchProfile(profile: Profile | null) {
 
 export function AccountGate({ children }: { children: (profile: Profile | null) => ReactNode }) {
   const [account, setAccount] = useState<AccountState>();
+  const [setup, setSetup] = useState(false);
   function enter(state: AccountState) {
     switchProfile(state.profile);
+    setSetup(!!state.profile && !sessionStorage.getItem(setupDone));
     setAccount(state);
   }
   useEffect(() => {
@@ -132,5 +137,14 @@ export function AccountGate({ children }: { children: (profile: Profile | null) 
     <p>Check ORVIA_AUTH_URL and ORVIA_PUBLISHABLE_KEY, then restart Orvia.</p>
   </AccountLayout>;
   if (!account.profile) return <SignIn mode={account.mode} enter={enter}/>;
+  if (setup) return <AccountLayout>
+    <h1>Set up your workspace</h1>
+    <p>You can revisit connections in Settings anytime.</p>
+    <Connections/>
+    <button className="primary mt-5" onClick={() => {
+      sessionStorage.setItem(setupDone, "yes");
+      setSetup(false);
+    }}>Continue to workspace<ArrowRight size={17}/></button>
+  </AccountLayout>;
   return children(account.profile);
 }

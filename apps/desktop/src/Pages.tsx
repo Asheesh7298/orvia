@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, Check, CheckCheck, Circle, GitPullRequest, MessageSquare, Moon, RefreshCw, Sun } from "lucide-react";
-import type { Profile, ProviderReport } from "../bridge";
-import { agents, isActive, needsAttention, type Agent } from "./data";
+import type { Profile } from "../bridge";
+import { agents, isActive, needsAttention } from "./data";
+import { Connections, providerIds, useAccess } from "./Connections";
 import { AgentIcon, Avatar, ProjectLabel } from "./Icons";
 import { itemUrl, useOverlay, useSession } from "./store";
 import { Empty } from "./WorkList";
@@ -83,28 +84,10 @@ export function Analytics() {
   </>;
 }
 
-const providerIds = { Codex: "codex", Claude: "claude", Gemini: "gemini" } as const satisfies Record<Agent, keyof ProviderReport>;
-
 export function AgentsPage() {
   const { defaultAgent, work, update } = useSession();
   const show = useOverlay(s => s.show);
-  const [report, setReport] = useState<ProviderReport>();
-  const [checking, setChecking] = useState(false);
-  const [failed, setFailed] = useState(false);
-
-  async function refresh() {
-    if (!window.orvia) return;
-    setChecking(true);
-    setFailed(false);
-    try {
-      setReport(await window.orvia.checkProviders());
-    } catch {
-      setReport(undefined);
-      setFailed(true);
-    } finally {
-      setChecking(false);
-    }
-  }
+  const { report, checking, failed, refresh } = useAccess();
   useEffect(() => { void refresh(); }, []);
 
   return <>
@@ -191,5 +174,9 @@ export function SettingsPage({ profile }: { profile: Profile | null }) {
         <button className="secondary" onClick={() => show("Reset workspace")}>Reset workspace</button>
       </div>
     </div>
+    {profile && <>
+      <h2 className="mt-7 mb-4">Connections</h2>
+      <Connections/>
+    </>}
   </>;
 }
