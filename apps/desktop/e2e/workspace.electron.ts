@@ -8,7 +8,7 @@ const test = base.extend<{ desktop: ElectronApplication }>({
     const desktop = await _electron.launch({
       args: [".", "--user-data-dir=" + join(home, "profile")],
       chromiumSandbox: true,
-      env: { ...process.env, HOME: home, PATH: home },
+      env: { ...process.env, HOME: home, PATH: home, ORVIA_AUTH_URL: "", ORVIA_PUBLISHABLE_KEY: "" },
     });
     try {
       await use(desktop);

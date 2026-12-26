@@ -47,7 +47,7 @@ Press **Ctrl K** (or **⌘ K**) to search across projects, tasks, branches, issu
 
 To test the production UI, install Chromium once with `pnpm exec playwright install chromium` and run `pnpm test:ui`. This starts a local preview on port 4198 for the browser tests.
 
-Run `pnpm test:desktop` in a graphical session to test the built Electron app. Playwright supplies folder dialog responses and uses an isolated CLI search path with a stand-in provider.
+Run `pnpm test:desktop` in a graphical session to test the built Electron app. Playwright supplies folder dialog responses, uses an isolated CLI search path and simulates the browser and token response for OAuth. Run `pnpm test:auth` to exercise email signup, invalid code recovery, session reload, optional setup and sign-out against the local Docker stack. Stop the stack with `pnpm auth:stop`.
 
 ## Run the offline demo
 
