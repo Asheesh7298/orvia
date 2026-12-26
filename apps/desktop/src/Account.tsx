@@ -3,6 +3,7 @@ import { ArrowRight, ArrowLeft, LoaderCircle, Mail } from "lucide-react";
 import type { AccountRequest, AccountState, Profile } from "../bridge";
 import { Landscape } from "./Landscape";
 import { Connections } from "./Connections";
+import { clearGitHub } from "./githubStore";
 import { useOverlay, useSession } from "./store";
 import mark from "./mark.svg";
 import "./account.css";
@@ -98,6 +99,7 @@ const setupDone = "orvia-setup-done";
 function switchProfile(profile: Profile | null) {
   const previous = sessionStorage.getItem(sessionOwner);
   if (previous === (profile?.id ?? null)) return;
+  clearGitHub();
   useOverlay.getState().show(null);
   useSession.getState().reset(profile?.name);
   sessionStorage.removeItem(setupDone);

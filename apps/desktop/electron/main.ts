@@ -4,6 +4,8 @@ import { pathToFileURL } from "node:url";
 import { Worker } from "node:worker_threads";
 import { accountRequest, type DesktopBridge, type ProviderReport } from "../bridge.ts";
 import { createAccount } from "./account.ts";
+import { githubRequest } from "../github.ts";
+import { githubSession } from "./github.ts";
 
 const renderer = join(app.getAppPath(), "apps/desktop/dist/index.html");
 const workspaceUrl = pathToFileURL(renderer).href;
@@ -33,8 +35,21 @@ function connectWorkspace(window: BrowserWindow) {
       throw new Error("Invalid workspace request.");
     }
   }
+  const github = githubSession(url => shell.openExternal(url));
+  contents.on("did-start-navigation", details => {
+    if (details.isMainFrame && !details.isSameDocument) github.disconnect();
+  });
   const account = createAccount(url => shell.openExternal(url), () => {
+    github.disconnect();
     if (!contents.isDestroyed()) contents.send("orvia:signedOut");
+  });
+  contents.ipc.handle("orvia:github", async (event, ...args) => {
+    validate(event);
+    const parsed = githubRequest.safeParse(args[0]);
+    if (!parsed.success || args.length !== 1) throw new Error("Invalid GitHub request.");
+    const state = await account({ action: "status" });
+    if (!state.profile && state.mode !== "demo") return { type: "disconnected" };
+    return github.request(parsed.data);
   });
   contents.ipc.handle("orvia:account", (event, ...args) => {
     validate(event);

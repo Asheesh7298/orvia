@@ -22,11 +22,14 @@ test("limits the renderer to validated workspace requests", async ({ desktop }) 
   const page = await desktop.firstWindow();
   await expect(page.getByRole("heading", { name: "Active tasks" })).toBeVisible();
   expect(await page.evaluate(() => Object.keys(window.orvia!).sort())).toEqual([
-    "account", "checkProviders", "chooseFolder", "onSignedOut",
+    "account", "checkProviders", "chooseFolder", "github", "onSignedOut",
   ]);
   await expect(page.evaluate(() => window.orvia!.account({
     action: "social", provider: "file:///tmp" as "github",
   }))).rejects.toThrow("Invalid account request");
+  await expect(page.evaluate(() => window.orvia!.github({
+    action: "open", id: "unknown", number: 1, destination: "file:///tmp" as "pull",
+  }))).rejects.toThrow("Invalid GitHub request");
   expect(await page.evaluate(() => "require" in window || "process" in window)).toBe(false);
   expect(await page.evaluate(() => window.open("about:blank") === null)).toBe(true);
   // Force a different document from the main process to exercise the IPC sender check.
@@ -34,6 +37,7 @@ test("limits the renderer to validated workspace requests", async ({ desktop }) 
     BrowserWindow.getAllWindows()[0]!.loadURL("data:text/html,untrusted"));
   await expect(page.evaluate(() => window.orvia!.checkProviders())).rejects.toThrow("Invalid workspace request");
   await expect(page.evaluate(() => window.orvia!.account({ action: "status" }))).rejects.toThrow("Invalid workspace request");
+  await expect(page.evaluate(() => window.orvia!.github({ action: "connect" }))).rejects.toThrow("Invalid workspace request");
 });
 
 test("selects a folder, keeps it on cancellation and rejects duplicates", async ({ desktop }) => {

@@ -174,7 +174,7 @@ export function SettingsPage({ profile }: { profile: Profile | null }) {
         <button className="secondary" onClick={() => show("Reset workspace")}>Reset workspace</button>
       </div>
     </div>
-    {profile && <>
+    {window.orvia && <>
       <h2 className="mt-7 mb-4">Connections</h2>
       <Connections/>
     </>}

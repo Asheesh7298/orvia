@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { GitHubRequest, GitHubResult } from "./github.ts";
 
 export const accountRequest = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("status") }),
@@ -21,6 +22,7 @@ export type ProviderStatus = { eligible: boolean; reason: string };
 export type ProviderReport = Record<"codex" | "claude" | "gemini", ProviderStatus>;
 
 export interface DesktopBridge {
+  github(request: GitHubRequest): Promise<GitHubResult>;
   account(request: AccountRequest): Promise<AccountState>;
   onSignedOut(callback: () => void): () => void;
   chooseFolder(): Promise<Folder | null>;
