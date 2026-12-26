@@ -1,8 +1,9 @@
-import { app, BrowserWindow, dialog, session } from "electron";
+import { app, BrowserWindow, dialog, session, shell, type IpcMainInvokeEvent } from "electron";
 import { basename, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { Worker } from "node:worker_threads";
-import type { DesktopBridge, ProviderReport } from "../bridge.ts";
+import { accountRequest, type DesktopBridge, type ProviderReport } from "../bridge.ts";
+import { createAccount } from "./account.ts";
 
 const renderer = join(app.getAppPath(), "apps/desktop/dist/index.html");
 const workspaceUrl = pathToFileURL(renderer).href;
@@ -26,7 +27,22 @@ function probeProviders() {
 function connectWorkspace(window: BrowserWindow) {
   const contents = window.webContents;
   let pending: Promise<ProviderReport> | undefined;
-  const handlers: DesktopBridge = {
+  function validate(event: IpcMainInvokeEvent) {
+    const frame = event.senderFrame;
+    if (!frame || frame !== contents.mainFrame || frame.url.split("#")[0] !== workspaceUrl) {
+      throw new Error("Invalid workspace request.");
+    }
+  }
+  const account = createAccount(url => shell.openExternal(url), () => {
+    if (!contents.isDestroyed()) contents.send("orvia:signedOut");
+  });
+  contents.ipc.handle("orvia:account", (event, ...args) => {
+    validate(event);
+    const parsed = accountRequest.safeParse(args[0]);
+    if (!parsed.success || args.length !== 1) throw new Error("Invalid account request.");
+    return account(parsed.data);
+  });
+  const handlers: Pick<DesktopBridge, "chooseFolder" | "checkProviders"> = {
     async chooseFolder() {
       const result = await dialog.showOpenDialog(window, {
         title: "Choose project folder",
@@ -44,10 +60,8 @@ function connectWorkspace(window: BrowserWindow) {
 
   for (const [method, handle] of Object.entries(handlers)) {
     contents.ipc.handle("orvia:" + method, async (event, ...args) => {
-      const frame = event.senderFrame;
-      if (!frame || frame !== contents.mainFrame || frame.url.split("#")[0] !== workspaceUrl || args.length) {
-        throw new Error("Invalid workspace request.");
-      }
+      validate(event);
+      if (args.length) throw new Error("Invalid workspace request.");
       try {
         return await handle();
       } catch {

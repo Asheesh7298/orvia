@@ -21,6 +21,12 @@ Run `pnpm desktop:local` with Docker Compose and a graphical session. Use a test
 
 `pnpm auth:stop` stops the development stack. Docker retains test accounts in the `orvia-auth_accounts` volume.
 
+### Hosted account setup
+
+Set `ORVIA_AUTH_URL=https://<project-ref>.supabase.co/auth/v1` and `ORVIA_PUBLISHABLE_KEY=sb_publishable_...` in the environment that launches `pnpm desktop`. Keep provider secrets in Supabase. Enable Google and GitHub there, register the Supabase callback URL with each provider, and allow `http://127.0.0.1:57831/callback` as an Auth redirect. Use [the code template](apps/desktop/auth/code.html) for both confirmation and magic link emails.
+
+Social sign-in opens the system browser. The app listens on the loopback address for up to three minutes and exchanges the returned code using PKCE. The Electron main process keeps the session in memory until sign-out or app exit. GitHub sign-in provides identity only. Repository selection and agent subscriptions are separate.
+
 ## Desktop UI preview
 
 Run `pnpm desktop` on Linux with a graphical session to build the workspace and open it in Electron. The first launch downloads the Electron runtime. Restart the command after editing the desktop app.

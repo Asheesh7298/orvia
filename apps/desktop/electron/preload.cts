@@ -4,6 +4,12 @@ import type { DesktopBridge } from "../bridge.ts";
 const { contextBridge, ipcRenderer }: typeof import("electron") = require("electron");
 
 const bridge: DesktopBridge = {
+  account: request => ipcRenderer.invoke("orvia:account", request),
+  onSignedOut(callback) {
+    const listener = () => callback();
+    ipcRenderer.on("orvia:signedOut", listener);
+    return () => { ipcRenderer.off("orvia:signedOut", listener); };
+  },
   chooseFolder: () => ipcRenderer.invoke("orvia:chooseFolder"),
   checkProviders: () => ipcRenderer.invoke("orvia:checkProviders"),
 };
