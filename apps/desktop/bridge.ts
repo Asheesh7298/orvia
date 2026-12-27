@@ -22,6 +22,7 @@ export type ProviderStatus = { eligible: boolean; reason: string };
 export type ProviderReport = Record<"codex" | "claude" | "gemini", ProviderStatus>;
 
 export interface DesktopBridge {
+  launchTask(request: { task: string; provider: keyof ProviderReport }): Promise<string>;
   github(request: GitHubRequest): Promise<GitHubResult>;
   account(request: AccountRequest): Promise<AccountState>;
   onSignedOut(callback: () => void): () => void;
