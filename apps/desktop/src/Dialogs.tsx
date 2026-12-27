@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, FolderOpen, X } from "lucide-react";
 import type { Folder } from "../bridge";
 import { agents, type Agent, type Work } from "./data";
+import { providerIds } from "./Connections";
 import { AgentIcon } from "./Icons";
 import { itemUrl, projectUrl, useOverlay, useSession } from "./store";
 import "./dialogs.css";
@@ -74,9 +75,25 @@ function NewTask({ project }: { project: string }) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [agent, setAgent] = useState<Agent>(defaultAgent);
-  return <form onSubmit={e => {
+  const [live, setLive] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState("");
+  return <form onSubmit={async e => {
     e.preventDefault();
-    if (!title.trim()) return;
+    if (!title.trim() || busy) return;
+    if (live && window.orvia) {
+      setBusy(true);
+      setResult("");
+      try {
+        const task = [title.trim(), description.trim()].filter(Boolean).join("\n\n");
+        setResult(await window.orvia.launchTask({ task, provider: providerIds[agent] }));
+      } catch (error) {
+        setResult(error instanceof Error ? error.message : "Could not launch this task.");
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     const branch = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40).replace(/^-|-$/g, "");
     const task: Work = {
       id: "task-" + work.length, title: title.trim(), description: description.trim(), stage: "Queued",
@@ -85,20 +102,25 @@ function NewTask({ project }: { project: string }) {
     update({ work: [task, ...work] });
     location.hash = itemUrl(task);
   }}>
-    <label>Task title<input maxLength={96} required placeholder="What do you want to build?" value={title} onChange={e => setTitle(e.target.value)}/></label>
+    {window.orvia && <label>Task mode<select disabled={busy} value={live ? "live" : "sample"}
+      onChange={e => { setLive(e.target.value === "live"); setResult(""); }}>
+      <option value="sample">Sample preview</option><option value="live">Run on repository</option>
+    </select></label>}
+    <label>Task title<input disabled={busy} maxLength={96} required placeholder="What do you want to build?" value={title} onChange={e => setTitle(e.target.value)}/></label>
     <label>Instructions <span className="muted">(optional)</span>
-      <textarea rows={3} maxLength={2048} placeholder="Describe the expected behavior…" value={description}
+      <textarea disabled={busy} rows={3} maxLength={2048} placeholder="Describe the expected behavior…" value={description}
         onChange={e => setDescription(e.target.value)}/>
     </label>
-    <label>Project<select value={id} onChange={e => setId(e.target.value)}>
+    {!live && <label>Project<select value={id} onChange={e => setId(e.target.value)}>
       {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-    </select></label>
-    <fieldset><legend>Agent</legend><div className="flex gap-2 flex-wrap mt-2">{agents.map(a =>
+    </select></label>}
+    <fieldset disabled={busy}><legend>Agent</legend><div className="flex gap-2 flex-wrap mt-2">{agents.map(a =>
       <button key={a} type="button" className="secondary" onClick={() => setAgent(a)} aria-pressed={a === agent}>
         <AgentIcon name={a}/>{a}
       </button>)}</div></fieldset>
-    <div className="dialog-foot"><small>Demo only. No agent will run.</small>
-      <button className="primary" disabled={!title.trim()}>Create task <ArrowRight size={16}/></button>
+    {result && <pre role="status" className="max-h-48 overflow-auto whitespace-pre-wrap break-all text-sm">{result}</pre>}
+    <div className="dialog-foot"><small>{live ? "Choose a trusted repository and review the CLI plan before launch." : "Demo only. No agent will run."}</small>
+      <button className="primary" disabled={!title.trim() || busy}>{live ? (busy ? "Working…" : "Choose repository") : "Create task"} <ArrowRight size={16}/></button>
     </div>
   </form>;
 }
