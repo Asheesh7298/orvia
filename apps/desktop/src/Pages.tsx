@@ -4,7 +4,8 @@ import type { Profile } from "../bridge";
 import { agents, isActive, needsAttention } from "./data";
 import { Connections, providerIds, useAccess } from "./Connections";
 import { AgentIcon, Avatar, ProjectLabel } from "./Icons";
-import { itemUrl, useOverlay, useSession } from "./store";
+import { itemUrl, pageUrl, useOverlay, useSession } from "./store";
+import { useGitHub } from "./githubStore";
 import { Empty } from "./WorkList";
 import "./pages.css";
 
@@ -125,6 +126,7 @@ export function AgentsPage() {
 }
 
 export function SettingsPage({ profile }: { profile: Profile | null }) {
+  const selected = useGitHub(state => state.selected);
   const { name, theme, update } = useSession();
   const { show } = useOverlay();
   const [value, setValue] = useState(name);
@@ -177,6 +179,7 @@ export function SettingsPage({ profile }: { profile: Profile | null }) {
     {window.orvia && <>
       <h2 className="mt-7 mb-4">Connections</h2>
       <Connections/>
+      {selected && <a className="secondary mt-4" href={pageUrl("GitHub")}>View {selected.nameWithOwner}<ArrowRight size={15}/></a>}
     </>}
   </>;
 }

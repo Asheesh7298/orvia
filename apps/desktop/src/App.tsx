@@ -3,8 +3,9 @@ import { useShortcuts, shortcut } from "./Commands";
 import { needsAttention } from "./data";
 import { Dialogs } from "./Dialogs";
 import { Workspace } from "./Workspace";
+import { GitHubPage } from "./GitHubPage";
 import { useEffect, useState, useRef } from "react";
-import { Bell, Bot, ChartColumn, ChevronRight, ChevronsUpDown, GitPullRequest, Inbox, Keyboard,
+import { Bell, Bot, ChartColumn, ChevronRight, ChevronsUpDown, GitBranch, GitPullRequest, Inbox, Keyboard,
   LayoutGrid, Menu, PanelLeft, Plus, Search, Settings2, SquareCheckBig, X } from "lucide-react";
 import { Avatar, ProjectLabel } from "./Icons";
 import { Overview, WorkList } from "./WorkList";
@@ -16,6 +17,7 @@ import type { Profile } from "../bridge";
 const primary = [
   ["Overview", LayoutGrid], ["Inbox", Inbox], ["My tasks", SquareCheckBig],
   ["Pull requests", GitPullRequest], ["Analytics", ChartColumn],
+  ...(window.orvia ? [["GitHub", GitBranch]] as const : []),
 ] as const;
 
 export function App({ profile }: { profile: Profile | null }) {
@@ -115,12 +117,13 @@ export function App({ profile }: { profile: Profile | null }) {
         <a href={pageUrl("Inbox")} className="icon-btn bell" aria-label="Notifications">
           <Bell size={18}/>{unread > 0 && <span/>}
         </a>
-        <button className="primary" onClick={() => show("New task")}><Plus size={17}/>New task</button>
+        {page !== "GitHub" && <button className="primary" onClick={() => show("New task")}><Plus size={17}/>New task</button>}
       </header>
       <main className="page" key={location.hash}>
         {missing ? <div className="empty">This item is unavailable in this session. <a className="orange" href={pageUrl("Overview")}>Back to overview</a></div> :
           item ? <Workspace item={item}/> :
           project ? <WorkList project={project} page={page}/> :
+          page === "GitHub" ? <GitHubPage/> :
           page === "Overview" ? <Overview/> :
           page === "My tasks" || page === "Pull requests" ? <WorkList page={page}/> :
           page === "Agents" ? <AgentsPage/> : page === "Analytics" ? <Analytics/> :

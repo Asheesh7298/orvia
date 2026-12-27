@@ -1,0 +1,20 @@
+.github-tabs label { padding-bottom: 12px; color: var(--muted); accent-color: var(--brand); }
+.github-summary {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 14px; font-size: 13px; color: var(--muted);
+}
+.github-row {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px;
+  padding: 20px; align-items: start;
+}
+.github-row + .github-row { border-top: 1px solid var(--line); }
+.github-title { text-align: left; font-weight: 560; font-size: 15px; overflow-wrap: anywhere; }
+.github-title:hover { color: var(--accent); }
+.github-title svg { display: inline; margin-left: 3px; color: var(--dim); }
+.github-detail {
+  display: flex; gap: 8px 16px; flex-wrap: wrap; align-items: center;
+  margin-top: 12px; font-size: 13px; color: var(--muted);
+}
+.github-detail code {
+  padding: 3px 7px; border-radius: 5px; background: var(--raised); font-size: 12px; overflow-wrap: anywhere;
+}

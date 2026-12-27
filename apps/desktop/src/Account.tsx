@@ -3,7 +3,7 @@ import { ArrowRight, ArrowLeft, LoaderCircle, Mail } from "lucide-react";
 import type { AccountRequest, AccountState, Profile } from "../bridge";
 import { Landscape } from "./Landscape";
 import { Connections } from "./Connections";
-import { clearGitHub } from "./githubStore";
+import { clearGitHub, useGitHub } from "./githubStore";
 import { useOverlay, useSession } from "./store";
 import mark from "./mark.svg";
 import "./account.css";
@@ -145,6 +145,7 @@ export function AccountGate({ children }: { children: (profile: Profile | null) 
     <Connections/>
     <button className="primary mt-5" onClick={() => {
       sessionStorage.setItem(setupDone, "yes");
+      if (useGitHub.getState().selected) location.hash = "#/github";
       setSetup(false);
     }}>Continue to workspace<ArrowRight size={17}/></button>
   </AccountLayout>;

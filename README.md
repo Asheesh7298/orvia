@@ -33,6 +33,8 @@ Social sign-in opens the system browser. The app listens on the loopback address
 
 Sign in to GitHub CLI with `gh auth login --hostname github.com`. Start `pnpm desktop` and choose **Settings → Connections → Connect GitHub**, or connect during onboarding. Orvia lists repositories accessible to the active CLI account, including private and organization repositories. Search loaded names or load the next 100. Select a repository by its full owner and name.
 
+Open **GitHub** in the desktop sidebar to see the selected repository. Switch between **Pull requests** and **Issues**, filter for open work and load older results in pages of 30. Click a title or **View diff** to open GitHub in your browser. The workspace’s other pages still use sample records.
+
 Orvia uses the permissions of the existing GitHub CLI login for read-only queries. Repository selection controls which work Orvia requests. Disconnect clears the in-memory selection and results. Reloading or signing out also clears the connection. Your CLI stays signed in.
 
 ## Desktop UI preview

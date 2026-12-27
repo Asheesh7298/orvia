@@ -2,7 +2,9 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { projects, work, type Agent, type Project, type Work } from "./data";
 
-export const pages = ["Overview", "Inbox", "My tasks", "Pull requests", "Analytics", "Agents", "Settings"] as const;
+export const pages = ["Overview", "Inbox", "My tasks", "Pull requests", "Analytics", "Agents", "Settings",
+  ...(window.orvia ? ["GitHub"] as const : []),
+] as const;
 export type Page = typeof pages[number];
 export type Dialog = "New task" | "New project" | "Search" | "Keyboard shortcuts" | "Reset workspace";
 type Session = {
