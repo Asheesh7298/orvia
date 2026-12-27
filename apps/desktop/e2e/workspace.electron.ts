@@ -1,5 +1,5 @@
 import { _electron, expect, test as base, type ElectronApplication } from "@playwright/test";
-import { existsSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 const test = base.extend<{ desktop: ElectronApplication }>({
@@ -22,7 +22,7 @@ test("limits the renderer to validated workspace requests", async ({ desktop }) 
   const page = await desktop.firstWindow();
   await expect(page.getByRole("heading", { name: "Active tasks" })).toBeVisible();
   expect(await page.evaluate(() => Object.keys(window.orvia!).sort())).toEqual([
-    "account", "checkProviders", "chooseFolder", "github", "onSignedOut",
+    "account", "checkProviders", "chooseFolder", "github", "launchTask", "onSignedOut",
   ]);
   await expect(page.evaluate(() => window.orvia!.account({
     action: "social", provider: "file:///tmp" as "github",
@@ -126,4 +126,38 @@ test("refreshes access through the CLI adapters without running a task", async (
   await expect(page.getByText("Claude account detected, quota unverified")).toBeVisible();
   expect(existsSync(info.outputPath("calls"))).toBe(false);
   expect(await page.pageErrors()).toEqual([]);
+});
+
+test("previews a repository task and only launches after confirmation", async ({ desktop }, info) => {
+  const { cartRepo, git } = await import("../../../tests/repository");
+  const repo = cartRepo(info.outputPath());
+  symlinkSync(process.execPath, info.outputPath("node"));
+  symlinkSync("/usr/bin/git", info.outputPath("git"));
+  writeFileSync(info.outputPath("scenario"), "patch");
+  const page = await desktop.firstWindow();
+  await desktop.evaluate(({ dialog }, folder) => {
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [folder] });
+    let prompts = 0;
+    dialog.showMessageBox = async (first, second?: Electron.MessageBoxOptions) => {
+      const detail = second?.detail ?? ("detail" in first ? first.detail : "");
+      if (!detail?.includes(folder) || !detail.includes("Selected: codex")) {
+        throw new Error("Missing routing preview");
+      }
+      return { response: prompts++ === 0 ? 0 : 1, checkboxChecked: false };
+    };
+  }, repo);
+  await page.getByRole("button", { name: "New task", exact: true }).click();
+  await page.getByLabel("Task mode").selectOption("live");
+  await page.getByLabel("Task title").fill("Update cart storage");
+  const choose = page.getByRole("button", { name: "Choose repository" });
+  await choose.click();
+  await expect(page.getByRole("status")).toContainText("Run canceled.");
+  expect(existsSync(info.outputPath("calls"))).toBe(false);
+  await choose.click();
+  await expect(page.getByRole("status")).toContainText("Verification: not run", { timeout: 15000 });
+  const output = await page.getByRole("status").innerText();
+  const patch = output.match(/^Patch: (.+)$/m)?.[1];
+  expect(readFileSync(patch!, "utf8")).toContain("cart.ts");
+  expect(readFileSync(info.outputPath("calls"), "utf8").trim().split("\n")).toHaveLength(1);
+  expect(git(repo, "status", "--porcelain")).toBe("");
 });
