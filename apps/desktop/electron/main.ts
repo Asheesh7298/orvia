@@ -2,7 +2,7 @@ import { app, BrowserWindow, dialog, session, shell, type IpcMainInvokeEvent } f
 import { basename, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { Worker } from "node:worker_threads";
-import { accountRequest, type DesktopBridge, type ProviderReport } from "../bridge.ts";
+import { accountRequest, type DesktopBridge, type RunSummary, type ProviderReport } from "../bridge.ts";
 import { createAccount } from "./account.ts";
 import { githubRequest } from "../github.ts";
 import { githubSession } from "./github.ts";
@@ -13,15 +13,15 @@ const renderer = join(app.getAppPath(), "apps/desktop/dist/index.html");
 const workspaceUrl = pathToFileURL(renderer).href;
 
 // The CLI adapters use bounded synchronous probes. Keep them off the UI thread.
-function probeProviders() {
-  return new Promise<ProviderReport>((resolve, reject) => {
-    const worker = new Worker(new URL("./providers.js", import.meta.url));
+function workerResult<T>(script: URL) {
+  return new Promise<T>((resolve, reject) => {
+    const worker = new Worker(script);
     worker.once("message", report => {
       worker.off("exit", stopped);
       resolve(report);
     });
     function stopped() {
-      reject(new Error("Provider check stopped before reporting."));
+      reject(new Error("Workspace worker stopped before reporting."));
     }
     worker.once("error", reject);
     worker.once("exit", stopped);
@@ -39,6 +39,8 @@ function connectWorkspace(window: BrowserWindow) {
   }
   let generation = 0;
   let launching = false;
+  let active: { id: string; cancel: () => boolean } | undefined;
+  let reading: Promise<RunSummary[]> | undefined;
   const github = githubSession(url => shell.openExternal(url));
   contents.on("did-start-navigation", details => {
     if (details.isMainFrame && !details.isSameDocument) {
@@ -48,8 +50,31 @@ function connectWorkspace(window: BrowserWindow) {
   });
   const account = createAccount(url => shell.openExternal(url), () => {
     generation++;
+    active = undefined;
     github.disconnect();
     if (!contents.isDestroyed()) contents.send("orvia:signedOut");
+  });
+  async function requireSession(event: IpcMainInvokeEvent) {
+    validate(event);
+    const started = generation;
+    const state = await account({ action: "status" });
+    if (started !== generation || (!state.profile && state.mode !== "demo")) throw new Error("Session expired.");
+  }
+  contents.ipc.handle("orvia:recentRuns", async (event, ...args) => {
+    await requireSession(event);
+    if (args.length) throw new Error("Invalid history request.");
+    reading ??= workerResult<RunSummary[]>(new URL("./runs.js", import.meta.url))
+      .finally(() => { reading = undefined; });
+    const runs = await reading;
+    await requireSession(event);
+    return { runs, cancellable: active?.id ?? null };
+  });
+  contents.ipc.handle("orvia:cancelRun", async (event, ...args) => {
+    await requireSession(event);
+    if (args.length !== 1 || !active || active.id !== args[0]) return false;
+    const sent = active.cancel();
+    if (sent) active = undefined;
+    return sent;
   });
   contents.ipc.handle("orvia:launchTask", async (event, ...args) => {
     validate(event);
@@ -62,8 +87,11 @@ function connectWorkspace(window: BrowserWindow) {
       const state = await account({ action: "status" });
       const current = () => !contents.isDestroyed() && generation === started;
       if (!current() || (!state.profile && state.mode !== "demo")) throw new Error("Sign in to start a task.");
-      return await launchTask(window, parsed.data, current);
+      return await launchTask(window, parsed.data, current, (id, cancel) => {
+        if (current()) active = { id, cancel };
+      });
     } finally {
+      active = undefined;
       launching = false;
     }
   });
@@ -92,7 +120,7 @@ function connectWorkspace(window: BrowserWindow) {
       return { name: basename(path) || path, path };
     },
     checkProviders() {
-      pending ??= probeProviders().finally(() => { pending = undefined; });
+      pending ??= workerResult<ProviderReport>(new URL("./providers.js", import.meta.url)).finally(() => { pending = undefined; });
       return pending;
     },
   };
