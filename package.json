@@ -18,6 +18,8 @@
     "test:routing": "node tests/routing.evaluation.ts",
     "typecheck": "tsc --noEmit && tsc -p apps/desktop && tsc -p apps/desktop/electron --noEmit",
     "build:desktop": "pnpm build && tsc -p apps/desktop/electron",
+    "package:linux": "pnpm build && node apps/desktop/linux/package.ts",
+    "test:package": "node apps/desktop/linux/test-package.ts",
     "desktop": "pnpm build:desktop && env -u ELECTRON_RUN_AS_NODE electron .",
     "auth:start": "docker compose -f apps/desktop/auth/compose.yaml up -d --wait",
     "auth:stop": "docker compose -f apps/desktop/auth/compose.yaml down",

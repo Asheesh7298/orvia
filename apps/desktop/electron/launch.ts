@@ -20,10 +20,14 @@ export async function launchTask(window: BrowserWindow, request: z.infer<typeof 
   if (folder.canceled || !repository || !current()) return "Run canceled.";
 
   async function run(preview: boolean) {
-    const args = [join(app.getAppPath(), "src/cli/index.ts"), "run", "--repo", repository!,
+    const entry = app.isPackaged ? "dist/src/cli/index.js" : "src/cli/index.ts";
+    const args = [join(app.getAppPath(), entry), "run", "--repo", repository!,
       "--provider", request.provider, ...(preview ? ["--dry-run"] : []), "--", request.task];
     try {
-      const execution = execute("node", args, { cwd: app.getAppPath(), maxBuffer: 1024 * 1024 });
+      const execution = execute(app.isPackaged ? process.execPath : "node", args, {
+        cwd: app.getAppPath(), maxBuffer: 1024 * 1024,
+        env: app.isPackaged ? { ...process.env, ELECTRON_RUN_AS_NODE: "1" } : process.env,
+      });
       const child = execution.child;
       if (!preview && child.stdout) {
         const lines = createInterface({ input: child.stdout });
