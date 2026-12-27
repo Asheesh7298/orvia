@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -5,6 +6,14 @@ import { git } from "../runner/checkout.ts";
 
 const original = new URL("../../fixtures/cart/cart.ts", import.meta.url);
 export const maxPatchBytes = 1024 * 1024;
+
+export function targetsSampleCart(diff: string) {
+  const index = /^diff --git a\/cart\.ts b\/cart\.ts\nindex ([a-f0-9]{7,40})\.\./.exec(diff)?.[1];
+  if (!index || diff.includes("\ndiff --git ")) return false;
+  const source = readFileSync(original);
+  const blob = createHash("sha1").update(`blob ${source.length}\0`).update(source).digest("hex");
+  return blob.startsWith(index);
+}
 
 export class PatchRejected extends Error {}
 

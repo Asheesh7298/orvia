@@ -8,7 +8,7 @@ if (process.platform !== "linux" || process.arch !== "x64") {
   throw new Error("Build the amd64 package on x86-64 Linux.");
 }
 
-const version = "0.1.0~preview2";
+const version = "0.1.0~preview3";
 const output = resolve("dist", "orvia_" + version + "_amd64.deb");
 const root = mkdtempSync(join(tmpdir(), "orvia-deb-"));
 const runtime = join(root, "opt/orvia");
@@ -31,6 +31,7 @@ try {
     { stdio: "inherit" });
   cpSync("apps/desktop/dist", join(app, "apps/desktop/dist"), { recursive: true });
 
+  cpSync("fixtures/cart/cart.ts", join(app, "dist/fixtures/cart/cart.ts"));
   const auth = realpathSync("node_modules/@supabase/auth-js");
   const tslib = dirname(require.resolve("tslib/package.json", { paths: [auth] }));
   for (const [name, path] of Object.entries({ "@supabase/auth-js": auth, tslib, zod: realpathSync("node_modules/zod") })) {

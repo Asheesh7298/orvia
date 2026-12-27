@@ -1,5 +1,9 @@
 import { closeSync, constants, fstatSync, openSync, readSync, realpathSync } from "node:fs";
 import { parentPort, workerData } from "node:worker_threads";
+import { createHash } from "node:crypto";
+import { withSlot } from "../../../src/storage/active.ts";
+import { targetsSampleCart } from "../../../src/verify/cart.ts";
+import { checkSaved } from "../../../src/cli/verify.ts";
 import { history } from "../../../src/storage/database.ts";
 import { getRun } from "../../../src/storage/runs.ts";
 import type { RunReview } from "../bridge.ts";
@@ -15,7 +19,9 @@ function preview(path: string) {
     const lines = bytes.toString("utf8", 0, count).split("\n", 4001);
     const truncated = lines.length > 4000 || count < stat.size;
     if (truncated) lines.pop();
-    return { diff: lines.join("\n"), truncated };
+    const diff = lines.join("\n");
+    const eligible = !truncated && targetsSampleCart(diff);
+    return { diff, truncated, cartDigest: eligible ? createHash("sha256").update(diff).digest("hex") : null };
   } finally {
     closeSync(fd);
   }
@@ -47,4 +53,16 @@ function review(id: string): RunReview {
   return { ...metadata, ...preview(run.patchPath), attempt: run.number };
 }
 
-parentPort!.postMessage(review(workerData));
+const { id, digest } = workerData;
+if (digest) {
+  await withSlot(async () => {
+    const run = getRun(id);
+    if (run.mode !== "live") throw new Error("Expected a live run.");
+    await checkSaved(run, false, Infinity, path => {
+      const patch = preview(path);
+      if (patch.cartDigest !== digest) throw new Error("Reload the patch before verification.");
+      return patch.diff;
+    });
+  });
+}
+parentPort!.postMessage(review(id));

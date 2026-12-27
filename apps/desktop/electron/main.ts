@@ -14,7 +14,7 @@ const renderer = join(app.getAppPath(), "apps/desktop/dist/index.html");
 const workspaceUrl = pathToFileURL(renderer).href;
 
 // The CLI adapters use bounded synchronous probes. Keep them off the UI thread.
-function workerResult<T>(script: URL, workerData?: string) {
+function workerResult<T>(script: URL, workerData?: { id: string; digest?: string }) {
   return new Promise<T>((resolve, reject) => {
     const worker = new Worker(script, { workerData });
     worker.once("message", report => {
@@ -70,16 +70,21 @@ function connectWorkspace(window: BrowserWindow) {
     await requireSession(event);
     return { runs, cancellable: active?.id ?? null };
   });
-  contents.ipc.handle("orvia:reviewRun", async (event, ...args) => {
+  async function readReview(event: IpcMainInvokeEvent, args: unknown[], verify: boolean) {
     await requireSession(event);
     const id = z.uuid().safeParse(args[0]);
-    if (args.length !== 1 || !id.success) throw new Error("Invalid run ID.");
+    if (args.length !== (verify ? 2 : 1) || !id.success) throw new Error("Invalid run ID.");
+    const request = verify
+      ? { id: id.data, digest: z.string().regex(/^[a-f0-9]{64}$/).parse(args[1]) }
+      : { id: id.data };
     const started = generation;
-    const review = await workerResult<RunReview>(new URL("./review.js", import.meta.url), id.data);
+    const review = await workerResult<RunReview>(new URL("./review.js", import.meta.url), request);
     await requireSession(event);
     if (started !== generation) throw new Error("Session expired.");
     return review;
-  });
+  }
+  contents.ipc.handle("orvia:reviewRun", (event, ...args) => readReview(event, args, false));
+  contents.ipc.handle("orvia:verifyCart", (event, ...args) => readReview(event, args, true));
   contents.ipc.handle("orvia:cancelRun", async (event, ...args) => {
     await requireSession(event);
     if (args.length !== 1 || !active || active.id !== args[0]) return false;

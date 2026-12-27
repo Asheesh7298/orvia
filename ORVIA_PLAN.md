@@ -148,6 +148,10 @@ Build the [amd64 Debian package](README.md#linux-desktop-package) with `pnpm pac
 
 **Acceptance check** — Extract the package outside the checkout and run the Electron workspace tests against its installed launcher. Confirm the bundled CLI captures a patch, supports cancellation, and opens saved reviews after a restart.
 
+### Desktop sample verification
+
+Open a captured sample cart diff and choose **Verify cart patch**. The worker checks that the patch matches the preview and uses the CLI verification lock, fixed Docker commands, and attempt history. Run `ORVIA_TEST_CART=1 pnpm test:desktop` with the prepared local image to exercise a failed browser check after an incomplete fix.
+
 ## Execution flow
 
 ```mermaid

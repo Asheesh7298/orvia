@@ -10,7 +10,11 @@ function lineStyle(line: string) {
   return "muted";
 }
 
-function ReviewContents({ id }: { id: string }) {
+type ReviewProps = { id: string; onVerified: () => void };
+
+function ReviewContents({ id, onVerified }: ReviewProps) {
+  const [checking, setChecking] = useState(false);
+  const [error, setError] = useState("");
   const [review, setReview] = useState<RunReview>();
   const [failed, setFailed] = useState(false);
   const [revision, setRevision] = useState(0);
@@ -24,17 +28,40 @@ function ReviewContents({ id }: { id: string }) {
     return () => { current = false; };
   }, [id, revision]);
 
+  async function verify() {
+    if (!review?.cartDigest || checking) return;
+    setChecking(true);
+    setError("");
+    try {
+      setReview(await window.orvia!.verifyCart(id, review.cartDigest));
+      onVerified();
+    } catch {
+      setError("Couldn’t verify this patch. Wait for active runs to finish, then reload the patch and try again.");
+    } finally {
+      setChecking(false);
+    }
+  }
+
   if (!review && !failed) return <p role="status">Loading saved patch…</p>;
   const source = review?.source;
   return <section aria-label="Saved patch" className="mt-4 border-t pt-4 grid gap-4 min-w-0">
     <div className="flex flex-wrap gap-3 items-center">
       <h2 className="mr-auto">Saved patch {review && <span className="muted">· Attempt {review.attempt}</span>}</h2>
-      <button className="secondary" onClick={() => {
+      {review?.cartDigest && <button className="primary" disabled={checking} onClick={verify}>
+        {checking ? "Verifying…" : "Verify cart patch"}
+      </button>}
+      <button className="secondary" disabled={checking} onClick={() => {
+        setError("");
         setReview(undefined);
         setFailed(false);
         setRevision(value => value + 1);
       }}><RefreshCw size={14}/>Reload patch</button>
     </div>
+    {error && <p role="alert" className="red">{error}</p>}
+    {review?.cartDigest && <p className="muted text-sm" role="status">
+      {checking ? "Checking the saved patch against the sample cart…" :
+        "Runs the sample cart checks in Docker using orvia-cart:1. No agent calls."}
+    </p>}
     {failed && <p role="alert" className="red">Couldn’t read this saved patch. Check the file and reload.</p>}
     {review && <>
       {source ? <div className="flex flex-wrap gap-3 items-center break-all">
@@ -61,12 +88,12 @@ function ReviewContents({ id }: { id: string }) {
   </section>;
 }
 
-export function PatchReview({ id }: { id: string }) {
+export function PatchReview({ id, onVerified }: ReviewProps) {
   const [open, setOpen] = useState(false);
   return <>
     <button className="secondary mt-4" aria-expanded={open} onClick={() => setOpen(!open)}>
       <FileDiff size={16}/>{open ? "Hide patch" : "Review patch"}
     </button>
-    {open && <ReviewContents id={id}/>}
+    {open && <ReviewContents id={id} onVerified={onVerified}/>}
   </>;
 }
