@@ -128,7 +128,13 @@ Use the local GitHub CLI account independently of Orvia sign-in. The desktop pro
 
 **Implemented** — The New task dialog in Electron can run one selected coding agent against a trusted local repository. The main process shows the CLI dry run in a native confirmation dialog before starting the real run. The result includes the run ID and saved patch path.
 
-**Acceptance check** — The Electron test cancels a preview, confirms a second request, and checks for exactly one stand-in agent invocation, a captured patch, and a clean source repository. Desktop run monitoring, real patch review, and Linux packaging are follow-up milestones.
+**Acceptance check** — The Electron test cancels a preview, confirms a second request, and checks for exactly one stand-in agent invocation, a captured patch, and a clean source repository.
+
+### Desktop run monitoring
+
+**Implemented** — Open Runs to inspect recent local CLI outcomes, find a captured patch path and cancel the current desktop launch. A worker reads the latest attempt for each run from local history. The main process matches the requested ID to its own CLI child before signaling cancellation.
+
+**Acceptance check** — Electron tests exercise a mismatched ID, cancellation, reload and history access from a fresh desktop process. Real patch review and Linux packaging are follow-up milestones.
 
 ## Execution flow
 

@@ -1,3 +1,4 @@
+import { RunsPage } from "./RunsPage";
 import { AgentsPage, Analytics, InboxPage, SettingsPage } from "./Pages";
 import { useShortcuts, shortcut } from "./Commands";
 import { needsAttention } from "./data";
@@ -5,7 +6,7 @@ import { Dialogs } from "./Dialogs";
 import { Workspace } from "./Workspace";
 import { GitHubPage } from "./GitHubPage";
 import { useEffect, useState, useRef } from "react";
-import { Bell, Bot, ChartColumn, ChevronRight, ChevronsUpDown, GitBranch, GitPullRequest, Inbox, Keyboard,
+import { Activity, Bell, Bot, ChartColumn, ChevronRight, ChevronsUpDown, GitBranch, GitPullRequest, Inbox, Keyboard,
   LayoutGrid, Menu, PanelLeft, Plus, Search, Settings2, SquareCheckBig, X } from "lucide-react";
 import { Avatar, ProjectLabel } from "./Icons";
 import { Overview, WorkList } from "./WorkList";
@@ -17,7 +18,7 @@ import type { Profile } from "../bridge";
 const primary = [
   ["Overview", LayoutGrid], ["Inbox", Inbox], ["My tasks", SquareCheckBig],
   ["Pull requests", GitPullRequest], ["Analytics", ChartColumn],
-  ...(window.orvia ? [["GitHub", GitBranch]] as const : []),
+  ...(window.orvia ? [["Runs", Activity], ["GitHub", GitBranch]] as const : []),
 ] as const;
 
 export function App({ profile }: { profile: Profile | null }) {
@@ -123,6 +124,7 @@ export function App({ profile }: { profile: Profile | null }) {
         {missing ? <div className="empty">This item is unavailable in this session. <a className="orange" href={pageUrl("Overview")}>Back to overview</a></div> :
           item ? <Workspace item={item}/> :
           project ? <WorkList project={project} page={page}/> :
+          page === "Runs" ? <RunsPage/> :
           page === "GitHub" ? <GitHubPage/> :
           page === "Overview" ? <Overview/> :
           page === "My tasks" || page === "Pull requests" ? <WorkList page={page}/> :

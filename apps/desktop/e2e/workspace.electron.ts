@@ -22,7 +22,7 @@ test("limits the renderer to validated workspace requests", async ({ desktop }) 
   const page = await desktop.firstWindow();
   await expect(page.getByRole("heading", { name: "Active tasks" })).toBeVisible();
   expect(await page.evaluate(() => Object.keys(window.orvia!).sort())).toEqual([
-    "account", "checkProviders", "chooseFolder", "github", "launchTask", "onSignedOut",
+    "account", "cancelRun", "checkProviders", "chooseFolder", "github", "launchTask", "onSignedOut", "recentRuns",
   ]);
   await expect(page.evaluate(() => window.orvia!.account({
     action: "social", provider: "file:///tmp" as "github",
@@ -158,6 +158,49 @@ test("previews a repository task and only launches after confirmation", async ({
   const output = await page.getByRole("status").innerText();
   const patch = output.match(/^Patch: (.+)$/m)?.[1];
   expect(readFileSync(patch!, "utf8")).toContain("cart.ts");
+  const restarted = await _electron.launch({
+    args: [".", "--user-data-dir=" + info.outputPath("second-profile")],
+    chromiumSandbox: true,
+    env: { ...process.env, HOME: info.outputPath(), PATH: info.outputPath(), ORVIA_AUTH_URL: "", ORVIA_PUBLISHABLE_KEY: "" },
+  });
+  try {
+    const restored = await restarted.firstWindow();
+    await restored.getByRole("link", { name: "Runs", exact: true }).click();
+    await expect(restored.getByText("captured", { exact: true })).toBeVisible();
+    await expect(restored.getByText(patch!, { exact: true })).toBeVisible();
+  } finally {
+    await restarted.close();
+  }
   expect(readFileSync(info.outputPath("calls"), "utf8").trim().split("\n")).toHaveLength(1);
+  expect(git(repo, "status", "--porcelain")).toBe("");
+});
+
+test("monitors and cancels only the active desktop run and restores history", async ({ desktop }, info) => {
+  const { cartRepo, git } = await import("../../../tests/repository");
+  const repo = cartRepo(info.outputPath());
+  symlinkSync(process.execPath, info.outputPath("node"));
+  symlinkSync("/usr/bin/git", info.outputPath("git"));
+  writeFileSync(info.outputPath("scenario"), "timeout");
+  const page = await desktop.firstWindow();
+  await desktop.evaluate(({ dialog }, folder) => {
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [folder] });
+    dialog.showMessageBox = async () => ({ response: 1, checkboxChecked: false });
+  }, repo);
+  await page.getByRole("link", { name: "Runs", exact: true }).click();
+  await expect(page.getByText(/to start a run/)).toBeVisible();
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await button("New task").click();
+  await page.getByLabel("Task mode").selectOption("live");
+  await page.getByLabel("Task title").fill("Update cart storage");
+  await button("Choose repository").click();
+  await expect.poll(() => existsSync(info.outputPath("calls"))).toBe(true);
+  await button("View runs").click();
+  await expect(page.getByText("running", { exact: true })).toBeVisible({ timeout: 10000 });
+  expect(await page.evaluate(() => window.orvia!.cancelRun("wrong-id"))).toBe(false);
+  await button("Cancel run").click();
+  await expect(page.getByText("cancelled", { exact: true })).toBeVisible({ timeout: 10000 });
+  await page.reload();
+  await expect(page.getByText("cancelled", { exact: true })).toBeVisible();
+  await expect(button("Cancel run")).toHaveCount(0);
   expect(git(repo, "status", "--porcelain")).toBe("");
 });

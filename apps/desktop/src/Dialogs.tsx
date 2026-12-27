@@ -118,6 +118,10 @@ function NewTask({ project }: { project: string }) {
       <button key={a} type="button" className="secondary" onClick={() => setAgent(a)} aria-pressed={a === agent}>
         <AgentIcon name={a}/>{a}
       </button>)}</div></fieldset>
+    {live && busy && <button type="button" className="secondary" onClick={() => {
+      useOverlay.getState().show(null);
+      location.hash = "#/runs";
+    }}>View runs</button>}
     {result && <pre role="status" className="max-h-48 overflow-auto whitespace-pre-wrap break-all text-sm">{result}</pre>}
     <div className="dialog-foot"><small>{live ? "Choose a trusted repository and review the CLI plan before launch." : "Demo only. No agent will run."}</small>
       <button className="primary" disabled={!title.trim() || busy}>{live ? (busy ? "Working…" : "Choose repository") : "Create task"} <ArrowRight size={16}/></button>

@@ -1,4 +1,5 @@
 import { app, dialog, type BrowserWindow } from "electron";
+import { createInterface } from "node:readline";
 import { execFile } from "node:child_process";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -10,7 +11,8 @@ export const launchRequest = z.strictObject({
 });
 const execute = promisify(execFile);
 
-export async function launchTask(window: BrowserWindow, request: z.infer<typeof launchRequest>, current: () => boolean) {
+export async function launchTask(window: BrowserWindow, request: z.infer<typeof launchRequest>, current: () => boolean,
+  onRun: (id: string, cancel: () => boolean) => void) {
   const folder = await dialog.showOpenDialog(window, {
     title: "Select the trusted Git repository for this run", properties: ["openDirectory"],
   });
@@ -21,7 +23,18 @@ export async function launchTask(window: BrowserWindow, request: z.infer<typeof 
     const args = [join(app.getAppPath(), "src/cli/index.ts"), "run", "--repo", repository!,
       "--provider", request.provider, ...(preview ? ["--dry-run"] : []), "--", request.task];
     try {
-      return (await execute("node", args, { cwd: app.getAppPath(), maxBuffer: 1024 * 1024 })).stdout.trim();
+      const execution = execute("node", args, { cwd: app.getAppPath(), maxBuffer: 1024 * 1024 });
+      const child = execution.child;
+      if (!preview && child.stdout) {
+        const lines = createInterface({ input: child.stdout });
+        lines.on("line", line => {
+          if (!line.startsWith("Run ID: ")) return;
+          const id = z.uuid().safeParse(line.slice(8));
+          if (id.success) onRun(id.data, () => child.kill("SIGINT"));
+          lines.close();
+        });
+      }
+      return (await execution).stdout.trim();
     } catch (error) {
       const diagnostic = error instanceof Error && "stderr" in error ? String(error.stderr) : "";
       throw new Error(diagnostic.split("\n").findLast(line => line.startsWith("orvia:")) ??
