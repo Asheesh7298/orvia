@@ -1,3 +1,4 @@
+import { PatchReview } from "./RunReview";
 import { useEffect, useState } from "react";
 import { RefreshCw, Square } from "lucide-react";
 import type { DesktopBridge } from "../bridge";
@@ -73,6 +74,7 @@ export function RunsPage() {
           <p className="muted text-sm mt-3 break-all">Run ID · {run.id}</p>
           {run.patch && <p className="mt-2 break-all text-sm">Patch · <code>{run.patch}</code></p>}
           <p className="mt-2 text-sm">Verification · {run.verification.replaceAll("_", " ")}</p>
+          {run.patch && <PatchReview key={run.patch + run.verification} id={run.id}/>}
         </li>;
       })}
     </ul>
