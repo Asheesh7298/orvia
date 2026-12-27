@@ -48,7 +48,7 @@ function Conversation({ item }: { item: Work }) {
   </section>;
 }
 
-function Review({ item }: { item: Work }) {
+function Review({ item, projectName }: { item: Work; projectName: string }) {
   const [tab, setTab] = useState("Changes");
   const [selected, setSelected] = useState(0);
   const { edit } = useSession();
@@ -73,12 +73,16 @@ function Review({ item }: { item: Work }) {
         {before && <pre className="minus">- {before}</pre>}
         {after.split("\n").map((line, i) => <pre key={i} className="added">+ {line}</pre>)}
       </div>
-      <div className="review-actions">
+      <div className="review-actions" role="group" aria-label="Patch review" aria-describedby="review-target">
+        <div id="review-target" className="review-target">
+          <strong>{projectName}</strong>
+          <code><GitBranch size={14} aria-hidden="true"/>{item.branch}</code>
+        </div>
         {item.decision ? <><span>{item.decision} in preview</span>
           <button className="secondary" onClick={() => edit(item.id, { decision: undefined })}>Undo</button></> : <>
           <span className="muted">Sample patch</span>
-          <button className="secondary ml-auto" onClick={() => edit(item.id, { decision: "Rejected" })}><X size={15}/>Reject</button>
-          <button className="primary" onClick={() => edit(item.id, { decision: "Accepted" })}><Check size={15}/>Accept</button>
+          <button className="secondary ml-auto" aria-describedby="review-target" onClick={() => edit(item.id, { decision: "Rejected" })}><X size={15}/>Reject</button>
+          <button className="primary" aria-describedby="review-target" onClick={() => edit(item.id, { decision: "Accepted" })}><Check size={15}/>Accept</button>
         </>}
       </div>
     </>}
@@ -143,7 +147,7 @@ export function Workspace({ item }: { item: Work }) {
           const bounds = e.currentTarget.parentElement!.getBoundingClientRect();
           resize(100 * (e.clientX - bounds.left) / bounds.width);
         }}/>
-      <Review item={item}/>
+      <Review item={item} projectName={project.name}/>
     </div>
   </>;
 }

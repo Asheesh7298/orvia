@@ -44,3 +44,14 @@
   .review-actions { font-size: 12px; }
   .review-actions button { font-size: 12px; padding: 0 7px; }
 }
+
+.review-target {
+  flex-basis: 100%;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  overflow-wrap: anywhere;
+}
+.review-target code { color: var(--muted); }
+.review-target svg { display: inline; margin-right: 4px; vertical-align: middle; }
