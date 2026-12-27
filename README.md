@@ -21,13 +21,21 @@ Run `pnpm desktop:local` with Docker Compose and a graphical session. Use a test
 
 Enter the code in Orvia to create an account or sign back in. Use **Settings → Sign out** to end the session and clear the demo workspace. `pnpm auth:stop` stops the development stack. Docker retains test accounts in the `orvia-auth_accounts` volume.
 
-After sign-in, select **Continue to workspace** to skip connection checks. **Settings → Connections** lets you check agent access later. Task and PR data are still samples. The unconfigured desktop and browser preview open the demo directly.
+After sign-in, select **Continue to workspace** to skip connection checks. **Settings → Connections** lets you check agent access or connect GitHub later. The unconfigured desktop and browser preview open the demo directly.
 
 ### Hosted account setup
 
 Set `ORVIA_AUTH_URL=https://<project-ref>.supabase.co/auth/v1` and `ORVIA_PUBLISHABLE_KEY=sb_publishable_...` in the environment that launches `pnpm desktop`. Keep provider secrets in Supabase. Enable Google and GitHub there, register the Supabase callback URL with each provider, and allow `http://127.0.0.1:57831/callback` as an Auth redirect. Use [the code template](apps/desktop/auth/code.html) for both confirmation and magic link emails.
 
 Social sign-in opens the system browser. The app listens on the loopback address for up to three minutes and exchanges the returned code using PKCE. The Electron main process keeps the session in memory until sign-out or app exit. GitHub sign-in provides identity only. Repository selection and agent subscriptions are separate.
+
+## GitHub repositories
+
+Sign in to GitHub CLI with `gh auth login --hostname github.com`. Start `pnpm desktop` and choose **Settings → Connections → Connect GitHub**, or connect during onboarding. Orvia lists repositories accessible to the active CLI account, including private and organization repositories. Search loaded names or load the next 100. Select a repository by its full owner and name.
+
+Open **GitHub** in the desktop sidebar to see the selected repository. Switch between **Pull requests** and **Issues**, filter for open work and load older results in pages of 30. Click a title or **View diff** to open GitHub in your browser. The workspace’s other pages still use sample records.
+
+Orvia uses the permissions of the existing GitHub CLI login for read-only queries. Repository selection controls which work Orvia requests. Disconnect clears the in-memory selection and results. Reloading or signing out also clears the connection. Your CLI stays signed in.
 
 ## Desktop UI preview
 

@@ -5,6 +5,7 @@ test("uses a local inbox code, isolates the session and clears the workspace on 
   const app = await openAccount(info, "local");
   try {
     const page = await app.firstWindow();
+    expect(await page.evaluate(() => window.orvia!.github({ action: "connect" }))).toEqual({ type: "disconnected" });
     const email = "river" + Date.now() + "@example.test";
     await page.getByLabel("Email address").fill(email);
     await page.getByText("Continue with email").click();
@@ -20,6 +21,7 @@ test("uses a local inbox code, isolates the session and clears the workspace on 
     await expect(page.getByRole("alert")).toContainText("invalid or expired");
     await input.fill(token);
     await page.getByText("Verify code").click();
+    await expect(page.getByRole("button", { name: "Connect GitHub" })).toBeVisible();
     await page.getByText("Continue to workspace").click();
     await page.reload();
     await expect(page.getByRole("heading", { name: /Good .*river/ })).toBeVisible();

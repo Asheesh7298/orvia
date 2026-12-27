@@ -38,3 +38,13 @@
 .connections .secondary { margin-top: 14px; min-height: 36px; }
 .access-row { font-size: 13px; margin-top: 14px; }
 .access-row span { margin-left: auto; text-align: right; overflow-wrap: anywhere; }
+.repo-picker .filter-input { width: 100%; display: flex; align-items: center; gap: 8px; }
+.repo-options { max-height: 190px; overflow: auto; margin-top: 10px; }
+.repo-options button {
+  display: flex; align-items: center; gap: 7px; text-align: left; width: 100%; padding: 9px;
+  overflow-wrap: anywhere; border-radius: 6px; font-size: 13px;
+}
+.repo-options button:hover { background: var(--hover); }
+.repo-options button:focus-visible { outline-offset: -2px; }
+.repo-options button[aria-pressed=true] { color: var(--accent); background: #ff884c14; }
+.repo-picker p[role=alert] { color: var(--red); }
