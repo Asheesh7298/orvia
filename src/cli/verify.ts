@@ -6,6 +6,7 @@ import { getRun, saveRun, recordVerification, type Saved } from "../storage/runs
 import { historyPath } from "../storage/database.ts";
 import { withSlot } from "../storage/active.ts";
 import type { Task, Attempt } from "../types.ts";
+import { verifyRepository, type Source } from "../verify/repository.ts";
 import { verifyCart } from "../verify/index.ts";
 
 const selection = z.union([
@@ -65,13 +66,14 @@ export async function verifySaved(run: Saved, baseline = false, deadline = Infin
 }
 
 export async function checkSaved(run: Saved, baseline = false, deadline = Infinity,
-  readPatch = (path: string) => readFileSync(path, "utf8")) {
+  readPatch = (path: string) => readFileSync(path, "utf8"), source?: Source) {
   const started = performance.now();
   const path = run.patchPath;
   const patch = readPatch(path);
   if (baseline && patch !== "") throw new Error("Baseline run must have no changes.");
   const directory = mkdtempSync(join(dirname(path), "verification-"));
-  const report = await verifyCart(baseline ? null : patch, directory, deadline);
+  const report = source ? await verifyRepository(source, patch, directory) :
+    await verifyCart(baseline ? null : patch, directory, deadline);
   if (readPatch(path) !== patch) {
     recordVerification(run, directory, Math.round(performance.now() - started), { ...report, status: "unavailable" });
     throw new Error("Patch changed during verification. Run the checks again.");
