@@ -49,7 +49,7 @@ Open **Agents** in Electron to check local access for Codex, Claude Code and Gem
 
 Choose a project in the sidebar to see its tasks, issues and pull requests. Switch between list and board views. Use a card’s three-dot menu to change its local stage. Bookmarks appear under Saved in the list filters. The workspace survives a refresh and resets when you close the tab or window.
 
-Use **New task** to queue a sample task. Open its workspace to start or stop a preview, ask about files or checks, and inspect the sample patch and terminal output. Accept and Reject record a reversible decision for the session. They never apply files or publish to GitHub.
+Use **New task** to queue a sample task. Open its workspace to start or stop a preview, ask about files or checks, and inspect the sample patch and terminal output. Check the project name and branch beside the review controls, especially when two projects use the same branch name. Accept and Reject record a reversible decision for the session. They never apply files or publish to GitHub.
 
 Press **Ctrl K** (or **⌘ K**) to search across projects, tasks, branches, issues and PRs. Press **N** for a new task or **?** for shortcuts. Settings includes a light theme and a reset for the sample workspace. Inbox and Analytics reflect the sample records. Agents lets you pick a default for new tasks.
 
