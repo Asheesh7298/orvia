@@ -16,6 +16,7 @@ test.afterEach(async ({ page }) => {
 test("creates a project, queues a task, and saves a reversible patch review", async ({ page }) => {
   await button(page, "New project").click();
   expect(await page.evaluate(() => window.orvia)).toBeUndefined();
+  await expect(page.getByRole("link", { name: "GitHub", exact: true })).toHaveCount(0);
   await expect(button(page, "Choose folder")).toHaveCount(0);
   const name = page.getByLabel("Project name");
   await name.fill("Orvia");

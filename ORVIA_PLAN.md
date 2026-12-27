@@ -122,6 +122,8 @@ Users can continue straight to the workspace or check their local coding CLI acc
 
 Use the local GitHub CLI account independently of Orvia sign-in. The desktop process runs fixed GraphQL queries for repository names, issues and pull requests. It checks repository IDs and the active GitHub login before returning results. It builds GitHub links from previously loaded items. Keep the connection and results in memory and clear them on disconnect or sign-out.
 
+**Acceptance check** — `pnpm test:desktop` uses two repositories with the same PR number and branch. It checks pagination, open work, review and check status, links to the correct GitHub pages and disconnection. [Try it with a local CLI login](README.md#github-repositories).
+
 ## Execution flow
 
 ```mermaid

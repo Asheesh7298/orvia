@@ -21,7 +21,7 @@ Run `pnpm desktop:local` with Docker Compose and a graphical session. Use a test
 
 Enter the code in Orvia to create an account or sign back in. Use **Settings → Sign out** to end the session and clear the demo workspace. `pnpm auth:stop` stops the development stack. Docker retains test accounts in the `orvia-auth_accounts` volume.
 
-After sign-in, select **Continue to workspace** to skip connection checks. **Settings → Connections** lets you check agent access later. Task and PR data are still samples. The unconfigured desktop and browser preview open the demo directly.
+After sign-in, select **Continue to workspace** to skip connection checks. **Settings → Connections** lets you check agent access or connect GitHub later. The unconfigured desktop and browser preview open the demo directly.
 
 ### Hosted account setup
 

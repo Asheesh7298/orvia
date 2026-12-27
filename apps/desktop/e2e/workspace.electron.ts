@@ -40,6 +40,54 @@ test("limits the renderer to validated workspace requests", async ({ desktop }) 
   await expect(page.evaluate(() => window.orvia!.github({ action: "connect" }))).rejects.toThrow("Invalid workspace request");
 });
 
+test("keeps identical PR numbers and branches scoped to their GitHub repository", async ({ desktop }, info) => {
+  const page = await desktop.firstWindow();
+  const opened = await desktop.evaluateHandle(({ shell }) => {
+    const links: string[] = [];
+    shell.openExternal = async url => { links.push(url); };
+    return links;
+  });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await page.getByRole("link", { name: "GitHub", exact: true }).click();
+  await button("Connect GitHub").click();
+  await expect(page.getByRole("alert")).toContainText("Install GitHub CLI");
+  symlinkSync(process.execPath, info.outputPath("node"));
+  symlinkSync(resolve("tests/helpers/fake-gh.ts"), info.outputPath("gh"));
+  await button("Connect GitHub").click();
+  await button("Load more repositories").click();
+  await page.getByLabel("Find a repository").fill("one");
+  await button("river/one").click();
+  await expect(page.getByText("fix/login → main")).toBeVisible();
+  await expect(page.getByText("Changes requested")).toBeVisible();
+  await expect(page.getByText("Checks · Failure")).toBeVisible();
+  await button("View diff").click();
+  await button("Load more").click();
+  await expect(button("Add sessions")).toBeVisible();
+  await expect(button("Fix login")).toHaveCount(1);
+  await page.getByLabel("Open only").check();
+  await expect(button("Add sessions")).toHaveCount(0);
+  await button("Change repository").click();
+  await page.getByRole("button", { name: /river\/two/ }).click();
+  await expect(page.getByText(/river\/two #7/)).toBeVisible();
+  await button("Fix login").click();
+  await button("Issues").click();
+  await button("Login regression").click();
+  await expect.poll(() => opened.jsonValue()).toEqual([
+    "https://github.com/river/one/pull/7/files",
+    "https://github.com/river/two/pull/7",
+    "https://github.com/river/two/issues/9",
+  ]);
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await button("Disconnect").click();
+  await expect(button("Connect GitHub")).toBeVisible();
+  const result = await page.evaluate(() => window.orvia!.github({
+    action: "open", id: "B", number: 7, destination: "pull",
+  }));
+  expect(result.type).toBe("disconnected");
+  expect(await page.evaluate(() => JSON.stringify(sessionStorage))).not.toContain("river/two");
+  expect(await page.pageErrors()).toEqual([]);
+});
+
 test("selects a folder, keeps it on cancellation and rejects duplicates", async ({ desktop }) => {
   const page = await desktop.firstWindow();
   await desktop.evaluate(({ dialog }) => {
