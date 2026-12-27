@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Orvia
+Comment=Run coding tasks and review saved patches
+Exec=/usr/bin/orvia
+Icon=orvia
+Terminal=false
+Categories=Development;

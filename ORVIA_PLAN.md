@@ -140,7 +140,13 @@ Use the local GitHub CLI account independently of Orvia sign-in. The desktop pro
 
 **Implemented** — Open a captured run to inspect the saved Git diff, source repository, branch, base commit and latest checks for the captured attempt. The main process accepts a run ID and resolves the file through local history. Loading a patch uses a worker and leaves the checkout untouched.
 
-**Acceptance check** — Electron tests open a captured patch in a fresh process, check the latest verification report, read older history without source metadata and exercise partial, missing and symlinked files. Linux packaging remains a follow-up milestone.
+**Acceptance check** — Electron tests open a captured patch in a fresh process, check the latest verification report, read older history without source metadata and exercise partial, missing and symlinked files.
+
+### Linux desktop package
+
+Build the [amd64 Debian package](README.md#linux-desktop-package) with `pnpm package:linux`. The application menu entry and terminal command launch the same packaged runtime.
+
+**Acceptance check** — Extract the package outside the checkout and run the Electron workspace tests against its installed launcher. Confirm the bundled CLI captures a patch, supports cancellation, and opens saved reviews after a restart.
 
 ## Execution flow
 

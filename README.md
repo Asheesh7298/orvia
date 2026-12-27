@@ -15,6 +15,14 @@ pnpm orvia demo
 
 For an optional local setup check, run `pnpm orvia doctor`. It reports tool versions, Docker daemon access, Codex and Claude login status, and Gemini availability through Antigravity. It can contact providers to check account access without sending a coding task. Unrecognized versions appear as `unknown` to keep raw CLI output private. A login does not establish remaining quota.
 
+## Linux desktop package
+
+On x86-64 Ubuntu or Debian with `dpkg-deb` and the development dependencies installed, run `pnpm package:linux`. The build writes `dist/orvia_0.1.0~preview2_amd64.deb`. To test the extracted application in a graphical session, run `pnpm test:package dist/orvia_0.1.0~preview2_amd64.deb`. This uses temporary profiles and stand-in coding agents.
+
+Install the package from the project root with `sudo apt install ./dist/orvia_0.1.0~preview2_amd64.deb`. Open **Orvia** from the applications menu or run `orvia` in a terminal. The package bundles Electron and runs the compiled Orvia CLI with its embedded Node runtime. Install and sign in to the coding CLI you want to use. GitHub browsing also requires an authenticated `gh` command. If a CLI is available only in your shell, launch Orvia from that terminal.
+
+Use `sudo apt remove orvia` to uninstall. Local run history and patches stay under `~/.orvia`.
+
 ## Local account testing
 
 Run `pnpm desktop:local` with Docker Compose and a graphical session. Use a test address like `river@example.test`. Open [the local inbox](http://127.0.0.1:57825) for the code. The development stack runs Supabase Auth on port 57821, Postgres and Mailpit. It captures all messages locally. Anyone on the machine can read this test inbox. Keep the sample credentials and configuration local.

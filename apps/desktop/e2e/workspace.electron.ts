@@ -1,17 +1,24 @@
 import { _electron, expect, test as base, type ElectronApplication } from "@playwright/test";
 import { existsSync, readFileSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
+
+function launchOptions(profile: string) {
+  const binary = process.env.ORVIA_TEST_BINARY;
+  const args = ["--user-data-dir=" + profile];
+  return binary ? { executablePath: binary, cwd: dirname(profile), args } : { args: [".", ...args] };
+}
 
 const test = base.extend<{ desktop: ElectronApplication }>({
   desktop: async ({}, use, info) => {
     const home = info.outputPath();
     const desktop = await _electron.launch({
-      args: [".", "--user-data-dir=" + join(home, "profile")],
+      ...launchOptions(join(home, "profile")),
       chromiumSandbox: true,
       env: { ...process.env, HOME: home, PATH: home, ORVIA_AUTH_URL: "", ORVIA_PUBLISHABLE_KEY: "" },
     });
     try {
+      if (process.env.ORVIA_TEST_BINARY) expect(await desktop.evaluate(({ app }) => app.isPackaged)).toBe(true);
       await use(desktop);
     } finally {
       await desktop.close();
@@ -161,7 +168,7 @@ test("previews a repository task and only launches after confirmation", async ({
   const patch = output.match(/^Patch: (.+)$/m)?.[1];
   expect(readFileSync(patch!, "utf8")).toContain("cart.ts");
   const restarted = await _electron.launch({
-    args: [".", "--user-data-dir=" + info.outputPath("second-profile")],
+    ...launchOptions(info.outputPath("second-profile")),
     chromiumSandbox: true,
     env: { ...process.env, HOME: info.outputPath(), PATH: info.outputPath(), ORVIA_AUTH_URL: "", ORVIA_PUBLISHABLE_KEY: "" },
   });

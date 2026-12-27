@@ -11,5 +11,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["src", "fixtures", "tests"]
+  "include": ["apps/desktop/linux", "src", "fixtures", "tests"]
 }
