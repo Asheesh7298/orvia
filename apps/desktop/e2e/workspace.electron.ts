@@ -1,5 +1,6 @@
 import { _electron, expect, test as base, type ElectronApplication } from "@playwright/test";
-import { existsSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
 import { join, resolve } from "node:path";
 
 const test = base.extend<{ desktop: ElectronApplication }>({
@@ -22,7 +23,7 @@ test("limits the renderer to validated workspace requests", async ({ desktop }) 
   const page = await desktop.firstWindow();
   await expect(page.getByRole("heading", { name: "Active tasks" })).toBeVisible();
   expect(await page.evaluate(() => Object.keys(window.orvia!).sort())).toEqual([
-    "account", "cancelRun", "checkProviders", "chooseFolder", "github", "launchTask", "onSignedOut", "recentRuns",
+    "account", "cancelRun", "checkProviders", "chooseFolder", "github", "launchTask", "onSignedOut", "recentRuns", "reviewRun",
   ]);
   await expect(page.evaluate(() => window.orvia!.account({
     action: "social", provider: "file:///tmp" as "github",
@@ -30,6 +31,7 @@ test("limits the renderer to validated workspace requests", async ({ desktop }) 
   await expect(page.evaluate(() => window.orvia!.github({
     action: "open", id: "unknown", number: 1, destination: "file:///tmp" as "pull",
   }))).rejects.toThrow("Invalid GitHub request");
+  await expect(page.evaluate(() => window.orvia!.reviewRun("../changes.patch"))).rejects.toThrow("Invalid run ID");
   expect(await page.evaluate(() => "require" in window || "process" in window)).toBe(false);
   expect(await page.evaluate(() => window.open("about:blank") === null)).toBe(true);
   // Force a different document from the main process to exercise the IPC sender check.
@@ -168,6 +170,51 @@ test("previews a repository task and only launches after confirmation", async ({
     await restored.getByRole("link", { name: "Runs", exact: true }).click();
     await expect(restored.getByText("captured", { exact: true })).toBeVisible();
     await expect(restored.getByText(patch!, { exact: true })).toBeVisible();
+    await restored.getByRole("button", { name: "Review patch" }).click();
+    const review = restored.getByRole("region", { name: "Saved patch" });
+    await expect(review).toContainText(repo);
+    await expect(review).toContainText(git(repo, "rev-parse", "HEAD").slice(0, 12));
+    await expect(review).toContainText(git(repo, "branch", "--show-current").trim());
+    await expect(review).toContainText("Latest verification · not run");
+    await expect(review.getByLabel("Unified diff")).toContainText("diff --git a/cart.ts b/cart.ts");
+    await expect(review).toContainText('-  storage.setItem("cart", JSON.stringify(items));');
+
+    // Seed two reports on the same attempt and simulate a run from before source tracking.
+    const db = new DatabaseSync(info.outputPath(".orvia", "history.sqlite"));
+    try {
+      db.exec(`
+        DELETE FROM run_sources;
+        INSERT INTO verifications SELECT 'first', id, 1, 'passed', 20 FROM runs;
+        INSERT INTO checks SELECT id, 1, 'first', 'Old check', 'passed', '', NULL FROM runs;
+        INSERT INTO verifications SELECT 'latest', id, 1, 'failed', 30 FROM runs;
+        INSERT INTO checks SELECT id, 1, 'latest', 'Cart test', 'failed', 'Item returned', NULL FROM runs;
+        UPDATE runs SET verification = 'failed';
+      `);
+    } finally {
+      db.close();
+    }
+    await restored.reload();
+    await restored.getByRole("button", { name: "Review patch" }).click();
+    await expect(review).toContainText("Repository details unavailable");
+    await expect(review).toContainText("Cart test · failed");
+    await expect(review).toContainText("Item returned");
+    await expect(review).not.toContainText("Old check");
+
+    const original = readFileSync(patch!);
+    const reload = review.getByRole("button", { name: "Reload patch" });
+    writeFileSync(patch!, "line\n".repeat(4200));
+    await reload.click();
+    await expect(review).toContainText("Partial diff");
+    unlinkSync(patch!);
+    await reload.click();
+    await expect(review.getByRole("alert")).toBeVisible();
+    symlinkSync(join(repo, "cart.ts"), patch!);
+    await reload.click();
+    await expect(review.getByRole("alert")).toBeVisible();
+    unlinkSync(patch!);
+    writeFileSync(patch!, original);
+    await reload.click();
+    await expect(review.getByLabel("Unified diff")).toContainText("diff --git");
   } finally {
     await restarted.close();
   }

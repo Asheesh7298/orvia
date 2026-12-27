@@ -31,7 +31,17 @@ export type RunSummary = {
   patch: string | null;
 };
 
+export type RunReview = {
+  source: { repository: string; branch: string; base: string } | null;
+  attempt: number;
+  diff: string;
+  truncated: boolean;
+  verification: string;
+  checks: { name: string; status: string; detail: string }[];
+};
+
 export interface DesktopBridge {
+  reviewRun(id: string): Promise<RunReview>;
   recentRuns(): Promise<{ runs: RunSummary[]; cancellable: string | null }>;
   cancelRun(id: string): Promise<boolean>;
   launchTask(request: { task: string; provider: keyof ProviderReport }): Promise<string>;

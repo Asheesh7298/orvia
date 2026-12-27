@@ -8,6 +8,7 @@ import { history, historyPath, storageRoot } from "./database.ts";
 export { storageRoot };
 
 type Route = {
+  repository: { source: string; branch: string; base: string };
   category: string;
   reason: string;
   paths: string[];
@@ -39,6 +40,9 @@ function createRun(task: Task, provider: string, patch?: string, route?: Route) 
       `).run(id, task.description, provider, route ? "live" : "simulated", patchPath);
       if (changes !== 1) throw new Error("Run was not saved to history.");
       if (route) {
+        const { source, branch, base } = route.repository;
+        db.prepare("INSERT INTO run_sources (run_id, repository, branch, base) VALUES (?, ?, ?, ?)")
+          .run(id, source, branch, base);
         const result = db.prepare(`
           INSERT INTO run_routes (run_id, category, reason, paths_json, model)
           VALUES (?, ?, ?, ?, ?)

@@ -134,7 +134,13 @@ Use the local GitHub CLI account independently of Orvia sign-in. The desktop pro
 
 **Implemented** — Open Runs to inspect recent local CLI outcomes, find a captured patch path and cancel the current desktop launch. A worker reads the latest attempt for each run from local history. The main process matches the requested ID to its own CLI child before signaling cancellation.
 
-**Acceptance check** — Electron tests exercise a mismatched ID, cancellation, reload and history access from a fresh desktop process. Real patch review and Linux packaging are follow-up milestones.
+**Acceptance check** — Electron tests exercise a mismatched ID, cancellation, reload and history access from a fresh desktop process.
+
+### Desktop patch review
+
+**Implemented** — Open a captured run to inspect the saved Git diff, source repository, branch, base commit and latest checks for the captured attempt. The main process accepts a run ID and resolves the file through local history. Loading a patch uses a worker and leaves the checkout untouched.
+
+**Acceptance check** — Electron tests open a captured patch in a fresh process, check the latest verification report, read older history without source metadata and exercise partial, missing and symlinked files. Linux packaging remains a follow-up milestone.
 
 ## Execution flow
 

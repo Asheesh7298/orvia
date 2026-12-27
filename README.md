@@ -55,6 +55,8 @@ In Electron, choose **New task → Task mode → Run on repository**. Enter the 
 
 **Runs** shows the latest 20 live CLI and desktop runs for the local operating system user. The list refreshes automatically and shows the latest attempt, verification status, and saved patch path when available. History comes from local SQLite and is shared across Orvia profiles on that operating system account. **Cancel run** is available for an active process launched in the current desktop session. After restarting, you can still inspect history.
 
+For a captured run, select **Runs → Review patch** to read the unified diff and the most recent verification report for that attempt. New live runs record the local repository path, branch and base commit in SQLite. Older patches still open with the available context. **Reload patch** rereads the saved file and stored results. This view is read-only. A partial diff notice appears when the preview exceeds 512 KiB or 4,000 lines.
+
 Press **Ctrl K** (or **⌘ K**) to search across projects, tasks, branches, issues and PRs. Press **N** for a new task or **?** for shortcuts. Settings includes a light theme and a reset for the sample workspace. Inbox and Analytics reflect the sample records. Agents lets you pick a default for new tasks.
 
 To test the production UI, install Chromium once with `pnpm exec playwright install chromium` and run `pnpm test:ui`. This starts a local preview on port 4198 for the browser tests.

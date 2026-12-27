@@ -17,7 +17,7 @@ type Plan = LiveOptions & {
 
 export async function runSelected(plan: Plan) {
   const { task, repository, provider, access, category, reason, paths, timeout, deadline } = plan;
-  const run = startLive(task, provider, { category, reason, paths, model: access.model ?? null });
+  const run = startLive(task, provider, { repository, category, reason, paths, model: access.model ?? null });
   console.log(`Run ID: ${run.id}`);
   console.log(`Provider: ${provider} (live)`);
 
