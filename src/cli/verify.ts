@@ -51,17 +51,8 @@ export async function saveFixture(task: Task, attempt: Attempt, verify: boolean)
 }
 
 export async function verifySaved(run: Saved, baseline = false, deadline = Infinity) {
-  const started = performance.now();
-  const path = run.patchPath;
-  const patch = readFileSync(path, "utf8");
-  if (baseline && patch !== "") throw new Error("Baseline run must have no changes.");
-  const directory = mkdtempSync(join(dirname(path), "verification-"));
-  const report = await verifyCart(baseline ? null : patch, directory, deadline);
-  if (readFileSync(path, "utf8") !== patch) {
-    recordVerification(run, directory, Math.round(performance.now() - started), { ...report, status: "unavailable" });
-    throw new Error("Patch changed during verification. Run the checks again.");
-  }
-  recordVerification(run, directory, Math.round(performance.now() - started), report);
+  const result = await checkSaved(run, baseline, deadline);
+  const { report, directory } = result;
   for (const check of report.checks) {
     console.log(`${check.name}: ${check.status}`);
     if (check.detail) console.log(check.detail);
@@ -70,5 +61,21 @@ export async function verifySaved(run: Saved, baseline = false, deadline = Infin
   console.log(`Verification: ${report.status}`);
   console.log(`Evidence: ${directory}`);
   process.exitCode = report.status === "passed" ? 0 : report.status === "failed" ? 1 : 2;
-  return { report, patch };
+  return result;
+}
+
+export async function checkSaved(run: Saved, baseline = false, deadline = Infinity,
+  readPatch = (path: string) => readFileSync(path, "utf8")) {
+  const started = performance.now();
+  const path = run.patchPath;
+  const patch = readPatch(path);
+  if (baseline && patch !== "") throw new Error("Baseline run must have no changes.");
+  const directory = mkdtempSync(join(dirname(path), "verification-"));
+  const report = await verifyCart(baseline ? null : patch, directory, deadline);
+  if (readPatch(path) !== patch) {
+    recordVerification(run, directory, Math.round(performance.now() - started), { ...report, status: "unavailable" });
+    throw new Error("Patch changed during verification. Run the checks again.");
+  }
+  recordVerification(run, directory, Math.round(performance.now() - started), report);
+  return { report, patch, directory };
 }

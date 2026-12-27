@@ -30,7 +30,7 @@ test("limits the renderer to validated workspace requests", async ({ desktop }) 
   const page = await desktop.firstWindow();
   await expect(page.getByRole("heading", { name: "Active tasks" })).toBeVisible();
   expect(await page.evaluate(() => Object.keys(window.orvia!).sort())).toEqual([
-    "account", "cancelRun", "checkProviders", "chooseFolder", "github", "launchTask", "onSignedOut", "recentRuns", "reviewRun",
+    "account", "cancelRun", "checkProviders", "chooseFolder", "github", "launchTask", "onSignedOut", "recentRuns", "reviewRun", "verifyCart",
   ]);
   await expect(page.evaluate(() => window.orvia!.account({
     action: "social", provider: "file:///tmp" as "github",
@@ -186,6 +186,23 @@ test("previews a repository task and only launches after confirmation", async ({
     await expect(review.getByLabel("Unified diff")).toContainText("diff --git a/cart.ts b/cart.ts");
     await expect(review).toContainText('-  storage.setItem("cart", JSON.stringify(items));');
 
+    const verify = review.getByRole("button", { name: "Verify cart patch" });
+    const saved = readFileSync(patch!);
+    writeFileSync(patch!, "changed");
+    await verify.click();
+    await expect(review.getByRole("alert")).toContainText("Couldn’t verify");
+    writeFileSync(patch!, saved);
+    await verify.click();
+    await expect(review).toContainText("Latest verification · unavailable");
+    await expect(review).toContainText("typecheck · unavailable");
+    if (process.env.ORVIA_TEST_CART === "1") {
+      test.setTimeout(160000);
+      symlinkSync("/usr/bin/docker", info.outputPath("docker"));
+      await verify.click();
+      await expect(review).toContainText("browser · failed", { timeout: 125000 });
+      await expect(review).toContainText("Latest verification · failed");
+    }
+
     // Seed two reports on the same attempt and simulate a run from before source tracking.
     const db = new DatabaseSync(info.outputPath(".orvia", "history.sqlite"));
     try {
@@ -212,6 +229,7 @@ test("previews a repository task and only launches after confirmation", async ({
     writeFileSync(patch!, "line\n".repeat(4200));
     await reload.click();
     await expect(review).toContainText("Partial diff");
+    await expect(verify).toHaveCount(0);
     unlinkSync(patch!);
     await reload.click();
     await expect(review.getByRole("alert")).toBeVisible();

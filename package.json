@@ -17,7 +17,7 @@
     "test:recovery": "node tests/recovery.integration.ts",
     "test:routing": "node tests/routing.evaluation.ts",
     "typecheck": "tsc --noEmit && tsc -p apps/desktop && tsc -p apps/desktop/electron --noEmit",
-    "build:desktop": "pnpm build && tsc -p apps/desktop/electron",
+    "build:desktop": "pnpm build && tsc -p apps/desktop/electron && mkdir -p dist/fixtures/cart && cp fixtures/cart/cart.ts dist/fixtures/cart/cart.ts",
     "package:linux": "pnpm build && node apps/desktop/linux/package.ts",
     "test:package": "node apps/desktop/linux/test-package.ts",
     "desktop": "pnpm build:desktop && env -u ELECTRON_RUN_AS_NODE electron .",
