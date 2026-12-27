@@ -29,11 +29,11 @@ function ReviewContents({ id, onVerified }: ReviewProps) {
   }, [id, revision]);
 
   async function verify() {
-    if (!review?.cartDigest || checking) return;
+    if (!review?.digest || checking) return;
     setChecking(true);
     setError("");
     try {
-      setReview(await window.orvia!.verifyCart(id, review.cartDigest));
+      setReview(await window.orvia!.verifyPatch(id, review.digest));
       onVerified();
     } catch {
       setError("Couldn’t verify this patch. Wait for active runs to finish, then reload the patch and try again.");
@@ -47,8 +47,8 @@ function ReviewContents({ id, onVerified }: ReviewProps) {
   return <section aria-label="Saved patch" className="mt-4 border-t pt-4 grid gap-4 min-w-0">
     <div className="flex flex-wrap gap-3 items-center">
       <h2 className="mr-auto">Saved patch {review && <span className="muted">· Attempt {review.attempt}</span>}</h2>
-      {review?.cartDigest && <button className="primary" disabled={checking} onClick={verify}>
-        {checking ? "Verifying…" : "Verify cart patch"}
+      {review?.digest && <button className="primary" disabled={checking} onClick={verify}>
+        {checking ? "Verifying…" : review.target === "repository" ? "Verify repository" : "Verify cart patch"}
       </button>}
       <button className="secondary" disabled={checking} onClick={() => {
         setError("");
@@ -58,8 +58,10 @@ function ReviewContents({ id, onVerified }: ReviewProps) {
       }}><RefreshCw size={14}/>Reload patch</button>
     </div>
     {error && <p role="alert" className="red">{error}</p>}
-    {review?.cartDigest && <p className="muted text-sm" role="status">
-      {checking ? "Checking the saved patch against the sample cart…" :
+    {review?.digest && <p className="muted text-sm" role="status">
+      {review.target === "repository" ? (checking ? "Checking the saved patch in Docker…" :
+        "Only verify trusted code. Runs project scripts in Docker without network access, using local dependencies read-only.") :
+        checking ? "Checking the saved patch against the sample cart…" :
         "Runs the sample cart checks in Docker using orvia-cart:1. No agent calls."}
     </p>}
     {failed && <p role="alert" className="red">Couldn’t read this saved patch. Check the file and reload.</p>}

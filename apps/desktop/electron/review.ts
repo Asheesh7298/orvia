@@ -20,8 +20,7 @@ function preview(path: string) {
     const truncated = lines.length > 4000 || count < stat.size;
     if (truncated) lines.pop();
     const diff = lines.join("\n");
-    const eligible = !truncated && targetsSampleCart(diff);
-    return { diff, truncated, cartDigest: eligible ? createHash("sha256").update(diff).digest("hex") : null };
+    return { diff, truncated };
   } finally {
     closeSync(fd);
   }
@@ -50,7 +49,12 @@ function review(id: string): RunReview {
       })),
     };
   });
-  return { ...metadata, ...preview(run.patchPath), attempt: run.number };
+  const patch = preview(run.patchPath);
+  const target = patch.truncated ? null : targetsSampleCart(patch.diff) ? "cart" :
+    metadata.source ? "repository" : null;
+  const digest = target ? createHash("sha256")
+    .update(JSON.stringify([id, run.number, metadata.source, target, patch.diff])).digest("hex") : null;
+  return { ...metadata, ...patch, attempt: run.number, target, digest };
 }
 
 const { id, digest } = workerData;
@@ -58,11 +62,15 @@ if (digest) {
   await withSlot(async () => {
     const run = getRun(id);
     if (run.mode !== "live") throw new Error("Expected a live run.");
-    await checkSaved(run, false, Infinity, path => {
-      const patch = preview(path);
-      if (patch.cartDigest !== digest) throw new Error("Reload the patch before verification.");
-      return patch.diff;
-    });
+    const approved = review(id);
+    if (approved.digest !== digest || approved.attempt !== run.number) {
+      throw new Error("Reload the patch before verification.");
+    }
+    await checkSaved(run, false, Infinity, () => {
+      const current = review(id);
+      if (current.digest !== digest) throw new Error("Reload the patch before verification.");
+      return current.diff;
+    }, approved.target === "repository" ? approved.source! : undefined);
   });
 }
 parentPort!.postMessage(review(id));

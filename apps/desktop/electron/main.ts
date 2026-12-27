@@ -84,7 +84,7 @@ function connectWorkspace(window: BrowserWindow) {
     return review;
   }
   contents.ipc.handle("orvia:reviewRun", (event, ...args) => readReview(event, args, false));
-  contents.ipc.handle("orvia:verifyCart", (event, ...args) => readReview(event, args, true));
+  contents.ipc.handle("orvia:verifyPatch", (event, ...args) => readReview(event, args, true));
   contents.ipc.handle("orvia:cancelRun", async (event, ...args) => {
     await requireSession(event);
     if (args.length !== 1 || !active || active.id !== args[0]) return false;

@@ -17,9 +17,9 @@ For an optional local setup check, run `pnpm orvia doctor`. It reports tool vers
 
 ## Linux desktop package
 
-On x86-64 Ubuntu or Debian with `dpkg-deb` and the development dependencies installed, run `pnpm package:linux`. The build writes `dist/orvia_0.1.0~preview3_amd64.deb`. To test the extracted application in a graphical session, run `pnpm test:package dist/orvia_0.1.0~preview3_amd64.deb`. This uses temporary profiles and stand-in coding agents.
+On x86-64 Ubuntu or Debian with `dpkg-deb` and the development dependencies installed, run `pnpm package:linux`. The build writes `dist/orvia_0.1.0~preview4_amd64.deb`. To test the extracted application in a graphical session, run `pnpm test:package dist/orvia_0.1.0~preview4_amd64.deb`. This uses temporary profiles and stand-in coding agents.
 
-Install the package from the project root with `sudo apt install ./dist/orvia_0.1.0~preview3_amd64.deb`. Open **Orvia** from the applications menu or run `orvia` in a terminal. The package bundles Electron and runs the compiled Orvia CLI with its embedded Node runtime. Install and sign in to the coding CLI you want to use. GitHub browsing also requires an authenticated `gh` command. If a CLI is available only in your shell, launch Orvia from that terminal.
+Install the package from the project root with `sudo apt install ./dist/orvia_0.1.0~preview4_amd64.deb`. Open **Orvia** from the applications menu or run `orvia` in a terminal. The package bundles Electron and runs the compiled Orvia CLI with its embedded Node runtime. Install and sign in to the coding CLI you want to use. GitHub browsing also requires an authenticated `gh` command. If a CLI is available only in your shell, launch Orvia from that terminal.
 
 Use `sudo apt remove orvia` to uninstall. Local run history and patches stay under `~/.orvia`.
 
@@ -66,6 +66,14 @@ In Electron, choose **New task → Task mode → Run on repository**. Enter the 
 For a captured run, select **Runs → Review patch** to read the unified diff and the most recent verification report for that attempt. New live runs record the local repository path, branch and base commit in SQLite. Older patches still open with the available context. **Reload patch** rereads the saved file and stored results. Review leaves the checkout untouched. A partial diff notice appears when the preview exceeds 512 KiB or 4,000 lines.
 
 For a complete, single-file diff based on the original sample `cart.ts`, choose **Verify cart patch**. Prepare the local Docker image with `pnpm prepare:cart` first. Orvia applies the saved change to a temporary cart, runs the existing checks, and saves the results with the attempt. You can retry after fixing Docker without spending another agent call.
+
+### Desktop repository verification
+
+For other complete diffs with recorded source details, choose **Verify repository**. Use this only with trusted Node projects and patches. Prepare Docker with `docker pull node:24-bookworm-slim` and install the project's dependencies locally first. The root `package.json` needs a `test` script. Orvia runs `typecheck` first when present and requires it for TypeScript projects.
+
+Orvia applies the patch to a temporary copy of the recorded commit. Each script runs via `node --run` in a fresh network-disabled container. The current local `node_modules` is mounted read-only, so use dependencies matching the saved commit and compatible with Linux and Node 24. Orvia skips patches that change root package metadata, dependency locks or TypeScript configuration. A pass reflects the project's own scripts, which can include tests modified by the patch. Review those changes before relying on the result. The CLI's automatic verification remains specific to the sample cart.
+
+### Workspace shortcuts
 
 Press **Ctrl K** (or **⌘ K**) to search across projects, tasks, branches, issues and PRs. Press **N** for a new task or **?** for shortcuts. Settings includes a light theme and a reset for the sample workspace. Inbox and Analytics reflect the sample records. Agents lets you pick a default for new tasks.
 

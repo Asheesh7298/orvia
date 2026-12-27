@@ -23,28 +23,34 @@ const outcome = z.object({
 });
 
 export type Check = {
-  name: Stage | "patch";
+  name: Stage | "patch" | "test";
   status: "passed" | "failed" | "unavailable" | "skipped";
   detail: string;
   modelCalls?: number;
 };
 
-export function dockerArgs(stage: Stage, file: string, name: string) {
+export function containerArgs(name: string) {
   return [
     "run", "--name", name, "--rm", "--init", "--pull", "never",
     "--network", "none", "--read-only", "--user", "node", "--cap-drop", "ALL",
     "--security-opt", "no-new-privileges", "--cpus", "2", "--memory", "1g",
     "--memory-swap", "1g", "--pids-limit", "256", "--tmpfs", "/tmp:rw,size=256m",
+  ];
+}
+
+export function dockerArgs(stage: Stage, file: string, name: string) {
+  return [
+    ...containerArgs(name),
     "--tmpfs", "/opt/evaluators/cart/.e2e:rw,uid=1000,size=32m",
     "--mount", `type=bind,src=${file},dst=/opt/fixtures/cart/cart.ts,readonly`,
     "orvia-cart:1", ...commands[stage],
   ];
 }
 
-function execute(stage: Stage, file: string, signal: AbortSignal) {
+export function execute(signal: AbortSignal, args: (name: string) => string[]) {
   const name = "orvia-check-" + randomUUID();
   return new Promise<{ code: number; output: string }>((resolve, reject) => {
-    execFile("docker", dockerArgs(stage, file, name), {
+    execFile("docker", args(name), {
       signal, killSignal: "SIGKILL", maxBuffer: 8 * 1024 * 1024, encoding: "utf8",
     }, (error, stdout) => {
       if (signal.aborted || (error && typeof error.code !== "number")) {
@@ -68,7 +74,7 @@ export async function runCheck(
 ): Promise<Check> {
   try {
     signal.throwIfAborted();
-    const { code, output } = await execute(name, file, signal);
+    const { code, output } = await execute(signal, container => dockerArgs(name, file, container));
     if (name === "typecheck" && code === 0) return { name, status: "passed", detail: "" };
     if (name === "typecheck" && (code === 1 || code === 2) && /error TS\d+/.test(output)) {
       return { name, status: "failed", detail: detail(output) };

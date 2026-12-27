@@ -36,13 +36,14 @@ export type RunReview = {
   attempt: number;
   diff: string;
   truncated: boolean;
-  cartDigest: string | null;
+  target: "cart" | "repository" | null;
+  digest: string | null;
   verification: string;
   checks: { name: string; status: string; detail: string }[];
 };
 
 export interface DesktopBridge {
-  verifyCart(id: string, digest: string): Promise<RunReview>;
+  verifyPatch(id: string, digest: string): Promise<RunReview>;
   reviewRun(id: string): Promise<RunReview>;
   recentRuns(): Promise<{ runs: RunSummary[]; cancellable: string | null }>;
   cancelRun(id: string): Promise<boolean>;

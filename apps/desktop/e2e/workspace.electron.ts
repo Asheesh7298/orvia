@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { _electron, expect, test as base, type ElectronApplication } from "@playwright/test";
 import { existsSync, readFileSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
@@ -30,7 +31,7 @@ test("limits the renderer to validated workspace requests", async ({ desktop }) 
   const page = await desktop.firstWindow();
   await expect(page.getByRole("heading", { name: "Active tasks" })).toBeVisible();
   expect(await page.evaluate(() => Object.keys(window.orvia!).sort())).toEqual([
-    "account", "cancelRun", "checkProviders", "chooseFolder", "github", "launchTask", "onSignedOut", "recentRuns", "reviewRun", "verifyCart",
+    "account", "cancelRun", "checkProviders", "chooseFolder", "github", "launchTask", "onSignedOut", "recentRuns", "reviewRun", "verifyPatch",
   ]);
   await expect(page.evaluate(() => window.orvia!.account({
     action: "social", provider: "file:///tmp" as "github",
@@ -275,4 +276,44 @@ test("monitors and cancels only the active desktop run and restores history", as
   await expect(page.getByText("cancelled", { exact: true })).toBeVisible();
   await expect(button("Cancel run")).toHaveCount(0);
   expect(git(repo, "status", "--porcelain")).toBe("");
+});
+
+test("verifies a saved Node patch against its recorded commit", async ({ desktop }, info) => {
+  const { sampleRepo, git } = await import("../../../tests/repository");
+  const home = info.outputPath();
+  const repo = sampleRepo(home);
+  symlinkSync(process.execPath, info.outputPath("node"));
+  symlinkSync("/usr/bin/git", info.outputPath("git"));
+  symlinkSync(resolve("tests/helpers/fake-codex.ts"), info.outputPath("codex"));
+  writeFileSync(info.outputPath("scenario"), "ok");
+  writeFileSync(join(repo, "package.json"), JSON.stringify({ scripts: { test: "node check.mjs" } }));
+  writeFileSync(join(repo, "check.mjs"), [
+    'import { readFileSync } from "node:fs";',
+    'if (readFileSync("value.txt", "utf8").trim() !== "updated") process.exit(1);',
+  ].join("\n"));
+  git(repo, "add", ".");
+  git(repo, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qsm", "test: add script");
+  execFileSync(process.execPath, ["src/cli/index.ts", "run", "--provider", "codex", "--repo", repo, "Update value"],
+    { env: { HOME: home, PATH: home } });
+  // Later commits must not supply the script used for the saved run.
+  writeFileSync(join(repo, "check.mjs"), "process.exit(1);");
+  git(repo, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-aqsm", "test: change script");
+  const page = await desktop.firstWindow();
+  await page.getByRole("link", { name: "Runs", exact: true }).click();
+  await page.getByRole("button", { name: "Review patch" }).click();
+  const review = page.getByRole("region", { name: "Saved patch" });
+  await expect(review).toContainText("Only verify trusted code");
+  const verify = review.getByRole("button", { name: "Verify repository" });
+  await verify.click();
+  await expect(review).toContainText("test · unavailable");
+  if (process.env.ORVIA_TEST_REPOSITORY === "1") {
+    symlinkSync("/usr/bin/docker", info.outputPath("docker"));
+    await verify.click();
+    await expect(review).toContainText("test · passed", { timeout: 15000 });
+    await review.getByRole("button", { name: "Reload patch" }).click();
+    await expect(review).toContainText("Latest verification · passed");
+  }
+  expect(git(repo, "status", "--porcelain")).toBe("");
+  expect(readFileSync(join(repo, "value.txt"), "utf8")).toBe("old\n");
+  expect(readFileSync(info.outputPath("calls"), "utf8").trim().split("\n")).toHaveLength(1);
 });

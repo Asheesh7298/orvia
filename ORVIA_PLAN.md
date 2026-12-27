@@ -152,6 +152,12 @@ Build the [amd64 Debian package](README.md#linux-desktop-package) with `pnpm pac
 
 Open a captured sample cart diff and choose **Verify cart patch**. The worker checks that the patch matches the preview and uses the CLI verification lock, fixed Docker commands, and attempt history. Run `ORVIA_TEST_CART=1 pnpm test:desktop` with the prepared local image to exercise a failed browser check after an incomplete fix.
 
+### Desktop repository verification
+
+**Implemented** — Choose **Verify repository** on a complete saved patch for a trusted Node project. Orvia binds the preview to the run, attempt and source commit, applies the diff in a temporary checkout and runs project checks offline in Docker. The original repository stays untouched. See [setup and limitations](README.md#desktop-repository-verification).
+
+**Acceptance check** — With the Node image available on Linux, run `pnpm test:repository` for passing tests, failed tests, type errors and rejected script changes. Run `ORVIA_TEST_REPOSITORY=1 pnpm test:desktop` to check retry after Docker is unavailable, recorded commit selection and saved results.
+
 ## Execution flow
 
 ```mermaid
