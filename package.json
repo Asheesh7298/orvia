@@ -14,6 +14,7 @@
     "orvia": "node src/cli/index.ts",
     "test": "vitest run --exclude 'evaluators/**'",
     "test:cart": "node tests/cart.integration.ts",
+    "test:repository": "node tests/repository.integration.ts",
     "test:recovery": "node tests/recovery.integration.ts",
     "test:routing": "node tests/routing.evaluation.ts",
     "typecheck": "tsc --noEmit && tsc -p apps/desktop && tsc -p apps/desktop/electron --noEmit",
