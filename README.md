@@ -51,7 +51,9 @@ Choose a project in the sidebar to see its tasks, issues and pull requests. Swit
 
 Use **New task** to queue a sample task. Open its workspace to start or stop a preview, ask about files or checks, and inspect the sample patch and terminal output. Check the project name and branch beside the review controls, especially when two projects use the same branch name. Accept and Reject record a reversible decision for the session. They never apply files or publish to GitHub.
 
-In Electron, choose **New task → Task mode → Run on repository**. Enter the task, select an agent, and choose a trusted, clean Git repository. Review the native routing preview, then choose **Launch task** to use your local coding CLI allowance. Keep the dialog open for the run ID and saved patch path. Use `pnpm orvia status` to inspect history later. This flow uses the CLI’s isolated checkout and skips automatic verification and repair.
+In Electron, choose **New task → Task mode → Run on repository**. Enter the task, select an agent, and choose a trusted, clean Git repository. Review the native routing preview, then choose **Launch task** to use your local coding CLI allowance. Choose **View runs** to follow the task, or open **Runs** from the sidebar later. This flow uses the CLI’s isolated checkout and skips automatic verification and repair.
+
+**Runs** shows the latest 20 live CLI and desktop runs for the local operating system user. The list refreshes automatically and shows the latest attempt, verification status, and saved patch path when available. History comes from local SQLite and is shared across Orvia profiles on that operating system account. **Cancel run** is available for an active process launched in the current desktop session. After restarting, you can still inspect history.
 
 Press **Ctrl K** (or **⌘ K**) to search across projects, tasks, branches, issues and PRs. Press **N** for a new task or **?** for shortcuts. Settings includes a light theme and a reset for the sample workspace. Inbox and Analytics reflect the sample records. Agents lets you pick a default for new tasks.
 
