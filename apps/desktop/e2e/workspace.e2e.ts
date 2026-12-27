@@ -129,3 +129,29 @@ test("mobile menu, back navigation and recovery from a missing item", async ({ p
   await page.getByRole("link", { name: "Back to overview" }).click();
   await expect(page.getByRole("heading", { name: /Active tasks/ })).toBeVisible();
 });
+
+test("keyboard review stays scoped when projects use the same branch", async ({ page }) => {
+  const review = page.getByRole("group", { name: "Patch review" });
+  const urls: string[] = [];
+  for (const project of ["Orvia", "Prism UI"]) {
+    await button(page, "New task").click();
+    await page.getByRole("combobox", { name: "Project" }).selectOption({ label: project });
+    await page.getByLabel("Task title").fill("Fix login");
+    await button(page, "Create task").click();
+    await expect(review).toContainText(project);
+    await expect(review).toContainText("task/fix-login");
+    urls.push(page.url());
+  }
+
+  const accept = button(page, "Accept");
+  await expect(accept).toHaveAccessibleDescription(/Prism UI.*task\/fix-login/);
+  await button(page, "Reject").focus();
+  await page.keyboard.press("Tab");
+  await expect(accept).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(review).toContainText("Accepted in preview");
+
+  await page.goto(urls[0]!);
+  await expect(accept).toHaveAccessibleDescription(/Orvia.*task\/fix-login/);
+  await expect(review).toContainText("Sample patch");
+});
