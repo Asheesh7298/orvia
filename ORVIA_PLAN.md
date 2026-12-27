@@ -108,7 +108,7 @@ The React renderer keeps demo state in session storage. The browser preview runs
 
 ### Desktop shell
 
-Run `pnpm desktop` to build and load the same React workspace in Electron. A sandboxed preload exposes typed requests to the local workspace. The main process opens the native directory picker and runs the existing CLI access checks in a worker. React receives the chosen folder and provider status summaries. Task execution, file edits and PRs remain simulated in this window.
+Run `pnpm desktop` to build and load the same React workspace in Electron. A sandboxed preload exposes typed requests to the local workspace. The main process opens the native directory picker and runs the existing CLI access checks in a worker. React receives the chosen folder and provider status summaries. Sample workspaces support simulated reviews. The separate live launch flow below uses the CLI.
 
 **Acceptance check** — `pnpm test:desktop` exercises the renderer boundary, folder selection, cancellation, duplicate detection and access refresh. `pnpm test:ui` checks that native controls stay out of the browser preview.
 
@@ -123,6 +123,12 @@ Users can continue straight to the workspace or check their local coding CLI acc
 Use the local GitHub CLI account independently of Orvia sign-in. The desktop process runs fixed GraphQL queries for repository names, issues and pull requests. It checks repository IDs and the active GitHub login before returning results. It builds GitHub links from previously loaded items. Keep the connection and results in memory and clear them on disconnect or sign-out.
 
 **Acceptance check** — `pnpm test:desktop` uses two repositories with the same PR number and branch. It checks pagination, open work, review and check status, links to the correct GitHub pages and disconnection. [Try it with a local CLI login](README.md#github-repositories).
+
+### Desktop live task launch
+
+**Implemented** — The New task dialog in Electron can run one selected coding agent against a trusted local repository. The main process shows the CLI dry run in a native confirmation dialog before starting the real run. The result includes the run ID and saved patch path.
+
+**Acceptance check** — The Electron test cancels a preview, confirms a second request, and checks for exactly one stand-in agent invocation, a captured patch, and a clean source repository. Desktop run monitoring, real patch review, and Linux packaging are follow-up milestones.
 
 ## Execution flow
 
