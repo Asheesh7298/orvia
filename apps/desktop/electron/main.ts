@@ -7,6 +7,8 @@ import { createAccount } from "./account.ts";
 import { githubRequest } from "../github.ts";
 import { githubSession } from "./github.ts";
 
+import { launchRequest, launchTask } from "./launch.ts";
+
 const renderer = join(app.getAppPath(), "apps/desktop/dist/index.html");
 const workspaceUrl = pathToFileURL(renderer).href;
 
@@ -35,13 +37,35 @@ function connectWorkspace(window: BrowserWindow) {
       throw new Error("Invalid workspace request.");
     }
   }
+  let generation = 0;
+  let launching = false;
   const github = githubSession(url => shell.openExternal(url));
   contents.on("did-start-navigation", details => {
-    if (details.isMainFrame && !details.isSameDocument) github.disconnect();
+    if (details.isMainFrame && !details.isSameDocument) {
+      generation++;
+      github.disconnect();
+    }
   });
   const account = createAccount(url => shell.openExternal(url), () => {
+    generation++;
     github.disconnect();
     if (!contents.isDestroyed()) contents.send("orvia:signedOut");
+  });
+  contents.ipc.handle("orvia:launchTask", async (event, ...args) => {
+    validate(event);
+    const parsed = launchRequest.safeParse(args[0]);
+    if (args.length !== 1 || !parsed.success) throw new Error("Invalid task request.");
+    if (launching) throw new Error("A task launch is already in progress.");
+    const started = generation;
+    launching = true;
+    try {
+      const state = await account({ action: "status" });
+      const current = () => !contents.isDestroyed() && generation === started;
+      if (!current() || (!state.profile && state.mode !== "demo")) throw new Error("Sign in to start a task.");
+      return await launchTask(window, parsed.data, current);
+    } finally {
+      launching = false;
+    }
   });
   contents.ipc.handle("orvia:github", async (event, ...args) => {
     validate(event);

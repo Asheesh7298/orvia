@@ -1,0 +1,41 @@
+import { app, dialog, type BrowserWindow } from "electron";
+import { execFile } from "node:child_process";
+import { join } from "node:path";
+import { promisify } from "node:util";
+import { z } from "zod";
+
+export const launchRequest = z.strictObject({
+  task: z.string().trim().min(1).max(2200),
+  provider: z.enum(["codex", "claude", "gemini"]),
+});
+const execute = promisify(execFile);
+
+export async function launchTask(window: BrowserWindow, request: z.infer<typeof launchRequest>, current: () => boolean) {
+  const folder = await dialog.showOpenDialog(window, {
+    title: "Select the trusted Git repository for this run", properties: ["openDirectory"],
+  });
+  const repository = folder.filePaths[0];
+  if (folder.canceled || !repository || !current()) return "Run canceled.";
+
+  async function run(preview: boolean) {
+    const args = [join(app.getAppPath(), "src/cli/index.ts"), "run", "--repo", repository!,
+      "--provider", request.provider, ...(preview ? ["--dry-run"] : []), "--", request.task];
+    try {
+      return (await execute("node", args, { cwd: app.getAppPath(), maxBuffer: 1024 * 1024 })).stdout.trim();
+    } catch (error) {
+      const diagnostic = error instanceof Error && "stderr" in error ? String(error.stderr) : "";
+      throw new Error(diagnostic.split("\n").findLast(line => line.startsWith("orvia:")) ??
+        "Could not run Orvia. Check the Node.js installation and local CLI access.");
+    }
+  }
+
+  const plan = await run(true);
+  if (!current()) return "Run canceled.";
+  const choice = await dialog.showMessageBox(window, {
+    type: "question", message: "Launch this coding task?", buttons: ["Cancel", "Launch task"],
+    defaultId: 0, cancelId: 0,
+    detail: [repository, request.task, plan, "This live run can use your coding agent allowance."].join("\n\n"),
+  });
+  if (choice.response !== 1 || !current()) return "Run canceled.";
+  return run(false);
+}

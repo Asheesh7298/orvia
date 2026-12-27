@@ -4,6 +4,7 @@ import type { DesktopBridge } from "../bridge.ts";
 const { contextBridge, ipcRenderer }: typeof import("electron") = require("electron");
 
 const bridge: DesktopBridge = {
+  launchTask: request => ipcRenderer.invoke("orvia:launchTask", request),
   github: request => ipcRenderer.invoke("orvia:github", request),
   account: request => ipcRenderer.invoke("orvia:account", request),
   onSignedOut(callback) {
