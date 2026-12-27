@@ -1,8 +1,9 @@
 import { app, BrowserWindow, dialog, session, shell, type IpcMainInvokeEvent } from "electron";
 import { basename, join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { z } from "zod";
 import { Worker } from "node:worker_threads";
-import { accountRequest, type DesktopBridge, type RunSummary, type ProviderReport } from "../bridge.ts";
+import { accountRequest, type DesktopBridge, type RunSummary, type RunReview, type ProviderReport } from "../bridge.ts";
 import { createAccount } from "./account.ts";
 import { githubRequest } from "../github.ts";
 import { githubSession } from "./github.ts";
@@ -13,9 +14,9 @@ const renderer = join(app.getAppPath(), "apps/desktop/dist/index.html");
 const workspaceUrl = pathToFileURL(renderer).href;
 
 // The CLI adapters use bounded synchronous probes. Keep them off the UI thread.
-function workerResult<T>(script: URL) {
+function workerResult<T>(script: URL, workerData?: string) {
   return new Promise<T>((resolve, reject) => {
-    const worker = new Worker(script);
+    const worker = new Worker(script, { workerData });
     worker.once("message", report => {
       worker.off("exit", stopped);
       resolve(report);
@@ -68,6 +69,16 @@ function connectWorkspace(window: BrowserWindow) {
     const runs = await reading;
     await requireSession(event);
     return { runs, cancellable: active?.id ?? null };
+  });
+  contents.ipc.handle("orvia:reviewRun", async (event, ...args) => {
+    await requireSession(event);
+    const id = z.uuid().safeParse(args[0]);
+    if (args.length !== 1 || !id.success) throw new Error("Invalid run ID.");
+    const started = generation;
+    const review = await workerResult<RunReview>(new URL("./review.js", import.meta.url), id.data);
+    await requireSession(event);
+    if (started !== generation) throw new Error("Session expired.");
+    return review;
   });
   contents.ipc.handle("orvia:cancelRun", async (event, ...args) => {
     await requireSession(event);
