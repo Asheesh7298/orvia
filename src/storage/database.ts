@@ -22,6 +22,12 @@ export function history<T>(action: (db: DatabaseSync) => T) {
     const version = db.prepare("PRAGMA user_version").get()?.user_version;
     if (version === 0) migrate(db);
     else if (version !== 1) throw new Error("Unsupported history version.");
+    db.exec(`CREATE TABLE IF NOT EXISTS run_sources (
+      run_id TEXT PRIMARY KEY REFERENCES runs(id),
+      repository TEXT NOT NULL,
+      branch TEXT NOT NULL,
+      base TEXT NOT NULL
+    ) STRICT`);
     const result = action(db);
     db.exec("COMMIT");
     return result;

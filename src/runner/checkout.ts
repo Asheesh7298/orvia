@@ -45,7 +45,7 @@ export function inspectSource(repository: string) {
     if (existsSync(path)) requireOutside(source, path);
   }
 
-  return { source, base };
+  return { source, base, branch: git(source, "branch", "--show-current").trim() };
 }
 
 export async function capturePatch(
