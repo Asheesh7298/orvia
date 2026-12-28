@@ -50,7 +50,10 @@ export type RunReview = {
   reports: VerificationReport[];
 };
 
+export type ExportResult = "saved" | "cancelled" | "changed" | "exists" | "destination";
+
 export interface DesktopBridge {
+  exportPatch(id: string, digest: string): Promise<ExportResult>;
   verifyPatch(id: string, digest: string): Promise<RunReview>;
   reviewRun(id: string): Promise<RunReview>;
   recentRuns(): Promise<{ runs: RunSummary[]; cancellable: string | null }>;

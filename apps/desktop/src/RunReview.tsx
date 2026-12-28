@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { FileDiff, GitBranch, RefreshCw } from "lucide-react";
+import { Download, FileDiff, GitBranch, RefreshCw } from "lucide-react";
 import type { RunReview, VerificationReport } from "../bridge";
 
 function lineStyle(line: string) {
@@ -55,6 +55,9 @@ type ReviewProps = { id: string; onVerified: () => void };
 
 function ReviewContents({ id, onVerified }: ReviewProps) {
   const [checking, setChecking] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [notice, setNotice] = useState("");
+  const busy = checking || exporting;
   const [error, setError] = useState("");
   const [review, setReview] = useState<RunReview>();
   const [failed, setFailed] = useState(false);
@@ -69,8 +72,28 @@ function ReviewContents({ id, onVerified }: ReviewProps) {
     return () => { current = false; };
   }, [id, revision]);
 
+  async function exportPatch() {
+    if (!review?.digest || busy) return;
+    setExporting(true);
+    setError("");
+    setNotice("");
+    try {
+      const result = await window.orvia!.exportPatch(id, review.digest);
+      if (result === "saved") setNotice("Patch exported. No changes applied.");
+      if (result === "cancelled") setNotice("Export cancelled.");
+      if (result === "exists") setError("File already exists. Choose a new name.");
+      if (result === "changed") setError("Patch or source changed. Reload and review before exporting.");
+      if (result === "destination") setError("Choose a .patch file outside the source repository.");
+    } catch {
+      setError("Couldn’t export this patch. Reload it and choose a writable folder.");
+    } finally {
+      setExporting(false);
+    }
+  }
+
   async function verify() {
-    if (!review?.digest || checking) return;
+    if (!review?.target || !review.digest || busy) return;
+    setNotice("");
     setChecking(true);
     setError("");
     try {
@@ -88,18 +111,23 @@ function ReviewContents({ id, onVerified }: ReviewProps) {
   return <section aria-label="Saved patch" className="mt-4 border-t pt-4 grid gap-4 min-w-0">
     <div className="flex flex-wrap gap-3 items-center">
       <h2 className="mr-auto">Saved patch {review && <span className="muted">· Attempt {review.attempt}</span>}</h2>
-      {review?.digest && <button className="primary" disabled={checking} onClick={verify}>
+      {review?.digest && <button className="secondary" disabled={busy} onClick={exportPatch}>
+        <Download size={14}/>{exporting ? "Exporting…" : "Export patch"}
+      </button>}
+      {review?.target && <button className="primary" disabled={busy} onClick={verify}>
         {checking ? "Verifying…" : review.target === "repository" ? "Verify repository" : "Verify cart patch"}
       </button>}
-      <button className="secondary" disabled={checking} onClick={() => {
+      <button className="secondary" disabled={busy} onClick={() => {
         setError("");
+        setNotice("");
         setReview(undefined);
         setFailed(false);
         setRevision(value => value + 1);
       }}><RefreshCw size={14}/>Reload patch</button>
     </div>
     {error && <p role="alert" className="red">{error}</p>}
-    {review?.digest && <p className="muted text-sm" role="status">
+    {notice && <p role="status" className="text-sm">{notice}</p>}
+    {review?.target && <p className="muted text-sm" role="status">
       {review.target === "repository" ? (checking ? "Checking the saved patch in Docker…" :
         "Only verify trusted code. Runs project scripts in Docker without network access, using local dependencies read-only.") :
         checking ? "Checking the saved patch against the sample cart…" :

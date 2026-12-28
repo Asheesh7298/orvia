@@ -31,7 +31,7 @@ test("limits the renderer to validated workspace requests", async ({ desktop }) 
   const page = await desktop.firstWindow();
   await expect(page.getByRole("heading", { name: "Active tasks" })).toBeVisible();
   expect(await page.evaluate(() => Object.keys(window.orvia!).sort())).toEqual([
-    "account", "cancelRun", "checkProviders", "chooseFolder", "github", "launchTask", "onSignedOut", "recentRuns", "reviewRun", "verifyPatch",
+    "account", "cancelRun", "checkProviders", "chooseFolder", "exportPatch", "github", "launchTask", "onSignedOut", "recentRuns", "reviewRun", "verifyPatch",
   ]);
   await expect(page.evaluate(() => window.orvia!.account({
     action: "social", provider: "file:///tmp" as "github",
@@ -234,6 +234,7 @@ test("previews a repository task and only launches after confirmation", async ({
     await reload.click();
     await expect(review).toContainText("Partial diff");
     await expect(verify).toHaveCount(0);
+    await expect(review.getByRole("button", { name: "Export patch" })).toHaveCount(0);
     unlinkSync(patch!);
     await reload.click();
     await expect(review.getByRole("alert")).toBeVisible();
@@ -335,4 +336,53 @@ test("verifies a saved Node patch against its recorded commit", async ({ desktop
   expect(git(repo, "status", "--porcelain")).toBe("");
   expect(readFileSync(join(repo, "value.txt"), "utf8")).toBe("old\n");
   expect(readFileSync(info.outputPath("calls"), "utf8").trim().split("\n")).toHaveLength(1);
+});
+
+test("exports only the reviewed patch to a new file outside the source", async ({ desktop }, info) => {
+  const { sampleRepo, git } = await import("../../../tests/repository");
+  const home = info.outputPath();
+  const repo = sampleRepo(home);
+  symlinkSync(process.execPath, info.outputPath("node"));
+  symlinkSync("/usr/bin/git", info.outputPath("git"));
+  symlinkSync(resolve("tests/helpers/fake-codex.ts"), info.outputPath("codex"));
+  writeFileSync(info.outputPath("scenario"), "ok");
+  execFileSync(process.execPath, ["src/cli/index.ts", "run", "--provider", "codex", "--repo", repo, "Update value"],
+    { env: { HOME: home, PATH: home } });
+  const page = await desktop.firstWindow();
+  await page.getByRole("link", { name: "Runs", exact: true }).click();
+  await page.getByRole("button", { name: "Review patch" }).click();
+  const review = page.getByRole("region", { name: "Saved patch" });
+  const save = review.getByRole("button", { name: "Export patch" });
+  await expect(save).toBeVisible();
+  const [run] = await page.evaluate(async () => (await window.orvia!.recentRuns()).runs);
+  const patch = run!.patch!;
+  const original = readFileSync(patch);
+  const output = join(home, "reviewed change.patch");
+  const inside = join(repo, "inside.patch");
+  await desktop.evaluate(({ dialog }, paths) => {
+    dialog.showSaveDialog = async () => {
+      const filePath = paths.shift() ?? "";
+      return { canceled: !filePath, filePath };
+    };
+  }, ["", inside, output, output, output]);
+  await save.click();
+  await expect(review).toContainText("Export cancelled");
+  expect(existsSync(output)).toBe(false);
+  await save.click();
+  await expect(review).toContainText("outside the source repository");
+  expect(existsSync(inside)).toBe(false);
+  writeFileSync(patch, "changed");
+  await save.click();
+  await expect(review).toContainText("Reload and review before exporting");
+  expect(existsSync(output)).toBe(false);
+  writeFileSync(patch, original);
+  await save.click();
+  await expect(review).toContainText("Patch exported");
+  expect(readFileSync(output)).toEqual(original);
+  git(repo, "apply", "--check", output);
+  writeFileSync(output, "existing file");
+  await save.click();
+  await expect(review).toContainText("File already exists");
+  expect(readFileSync(output, "utf8")).toBe("existing file");
+  expect(git(repo, "status", "--porcelain")).toBe("");
 });

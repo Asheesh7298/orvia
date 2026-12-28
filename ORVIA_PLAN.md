@@ -164,6 +164,12 @@ Open a captured sample cart diff and choose **Verify cart patch**. The worker ch
 
 **Acceptance check** — Run `ORVIA_TEST_REPOSITORY=1 pnpm test:desktop`. Verify a patch, edit the saved diff, reload and confirm the previous verdict is marked as historical. Verify again and expand earlier checks to compare results without launching another agent.
 
+### Desktop patch export
+
+**Implemented** — Save a complete [reviewed patch](README.md#export-a-reviewed-patch) through the native Save dialog. Electron receives a run ID and preview digest from the renderer, resolves the destination through the dialog and checks the saved run again before creating the file.
+
+**Acceptance check** — The Electron suite checks cancellation, partial previews, stale diffs, destinations inside the recorded checkout and existing files. Compare the exported bytes to the saved patch, run `git apply --check` and confirm a clean source checkout.
+
 ## Execution flow
 
 ```mermaid

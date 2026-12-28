@@ -17,9 +17,9 @@ For an optional local setup check, run `pnpm orvia doctor`. It reports tool vers
 
 ## Linux desktop package
 
-On x86-64 Ubuntu or Debian with `dpkg-deb` and the development dependencies installed, run `pnpm package:linux`. The build writes `dist/orvia_0.1.0~preview5_amd64.deb`. To test the extracted application in a graphical session, run `pnpm test:package dist/orvia_0.1.0~preview5_amd64.deb`. This uses temporary profiles and stand-in coding agents.
+On x86-64 Ubuntu or Debian with `dpkg-deb` and the development dependencies installed, run `pnpm package:linux`. The build writes `dist/orvia_0.1.0~preview6_amd64.deb`. To test the extracted application in a graphical session, run `pnpm test:package dist/orvia_0.1.0~preview6_amd64.deb`. This uses temporary profiles and stand-in coding agents.
 
-Install the package from the project root with `sudo apt install ./dist/orvia_0.1.0~preview5_amd64.deb`. Open **Orvia** from the applications menu or run `orvia` in a terminal. The package bundles Electron and runs the compiled Orvia CLI with its embedded Node runtime. Install and sign in to the coding CLI you want to use. GitHub browsing also requires an authenticated `gh` command. If a CLI is available only in your shell, launch Orvia from that terminal.
+Install the package from the project root with `sudo apt install ./dist/orvia_0.1.0~preview6_amd64.deb`. Open **Orvia** from the applications menu or run `orvia` in a terminal. The package bundles Electron and runs the compiled Orvia CLI with its embedded Node runtime. Install and sign in to the coding CLI you want to use. GitHub browsing also requires an authenticated `gh` command. If a CLI is available only in your shell, launch Orvia from that terminal.
 
 Use `sudo apt remove orvia` to uninstall. Local run history and patches stay under `~/.orvia`.
 
@@ -68,6 +68,14 @@ For a captured run, select **Runs → Review patch** to read the unified diff an
 **Earlier checks** expands the previous reports for this attempt. Orvia displays up to ten reports, newest first. New reports include the check target, UTC time and duration. When you open or reload a patch, Orvia compares the displayed diff against the saved verification input. For repository checks this includes the repository path and base commit. If they differ, the review marks the verdict as a previous result. Older reports and partial previews may have no known match. The Runs list shows the last recorded outcome. Reload the patch after editing it externally. Changes to installed dependencies or the Docker image require a fresh verification even when the diff matches.
 
 For a complete, single-file diff based on the original sample `cart.ts`, choose **Verify cart patch**. Prepare the local Docker image with `pnpm prepare:cart` first. Orvia applies the saved change to a temporary cart, runs the existing checks, and saves the results with the attempt. You can retry after fixing Docker without spending another agent call.
+
+### Export a reviewed patch
+
+In Electron, open **Runs → Review patch → Export patch** and choose a new file ending in `.patch`. Save outside the original repository. Orvia checks this location when the run has source metadata. For older runs without that metadata, choose a separate folder yourself.
+
+Export works with complete UTF-8 previews, including patches you have yet to verify. It saves only the diff, without check reports. Orvia checks the preview again after the Save dialog closes and refuses to overwrite existing files. If the patch changed, reload and review it again. Export never runs an agent or applies changes.
+
+From the intended checkout, run `git apply --check /path/to/change.patch` to check whether the patch applies cleanly. Review the verification results separately before applying it.
 
 ### Desktop repository verification
 
