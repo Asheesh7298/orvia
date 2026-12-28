@@ -1,9 +1,10 @@
 import { app, BrowserWindow, dialog, session, shell, type IpcMainInvokeEvent } from "electron";
-import { basename, join } from "node:path";
+import { realpath, writeFile } from "node:fs/promises";
+import { basename, dirname, extname, join, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { z } from "zod";
 import { Worker } from "node:worker_threads";
-import { accountRequest, type DesktopBridge, type RunSummary, type RunReview, type ProviderReport } from "../bridge.ts";
+import { accountRequest, type DesktopBridge, type ExportResult, type RunSummary, type RunReview, type ProviderReport } from "../bridge.ts";
 import { createAccount } from "./account.ts";
 import { githubRequest } from "../github.ts";
 import { githubSession } from "./github.ts";
@@ -40,6 +41,7 @@ function connectWorkspace(window: BrowserWindow) {
   }
   let generation = 0;
   let launching = false;
+  let exporting = false;
   let active: { id: string; cancel: () => boolean } | undefined;
   let reading: Promise<RunSummary[]> | undefined;
   const github = githubSession(url => shell.openExternal(url));
@@ -85,6 +87,36 @@ function connectWorkspace(window: BrowserWindow) {
   }
   contents.ipc.handle("orvia:reviewRun", (event, ...args) => readReview(event, args, false));
   contents.ipc.handle("orvia:verifyPatch", (event, ...args) => readReview(event, args, true));
+  contents.ipc.handle("orvia:exportPatch", async (event, ...args): Promise<ExportResult> => {
+    await requireSession(event);
+    if (exporting || args.length !== 2) throw new Error("Invalid export request.");
+    const id = z.uuid().parse(args[0]);
+    const digest = z.string().regex(/^[a-f0-9]{64}$/).parse(args[1]);
+    const started = generation;
+    exporting = true;
+    try {
+      const choice = await dialog.showSaveDialog(window, {
+        title: "Export reviewed patch",
+        defaultPath: join(app.getPath("downloads"), "orvia-" + id.slice(0, 8) + ".patch"),
+        filters: [{ name: "Git patch", extensions: ["patch"] }],
+      });
+      if (choice.canceled || !choice.filePath) return "cancelled";
+      if (extname(choice.filePath) !== ".patch") return "destination";
+      const folder = await realpath(dirname(choice.filePath));
+      // Reload after the dialog closes. Only write the exact preview the user saw.
+      const review = await readReview(event, [id], false);
+      if (started !== generation || review.digest !== digest) return "changed";
+      const source = review.source?.repository;
+      if (source && (folder === source || folder.startsWith(source + sep))) return "destination";
+      await writeFile(join(folder, basename(choice.filePath)), review.diff, { flag: "wx", mode: 0o600 });
+      return "saved";
+    } catch (error) {
+      if (error instanceof Error && "code" in error && error.code === "EEXIST") return "exists";
+      throw error;
+    } finally {
+      exporting = false;
+    }
+  });
   contents.ipc.handle("orvia:cancelRun", async (event, ...args) => {
     await requireSession(event);
     if (args.length !== 1 || !active || active.id !== args[0]) return false;

@@ -1,3 +1,4 @@
+import { isUtf8 } from "node:buffer";
 import { closeSync, constants, fstatSync, openSync, readSync, realpathSync } from "node:fs";
 import { parentPort, workerData } from "node:worker_threads";
 import { createHash } from "node:crypto";
@@ -18,6 +19,7 @@ function preview(path: string) {
     const count = readSync(fd, bytes);
     const lines = bytes.toString("utf8", 0, count).split("\n", 4001);
     const truncated = lines.length > 4000 || count < stat.size;
+    if (!truncated && !isUtf8(bytes)) throw new Error("Invalid patch encoding.");
     if (truncated) lines.pop();
     const diff = lines.join("\n");
     return { diff, truncated };
@@ -60,7 +62,7 @@ function review(id: string): RunReview {
     return { source: origin, target, reports } as const;
   });
   const { target } = metadata;
-  const digest = target ? createHash("sha256")
+  const digest = !patch.truncated ? createHash("sha256")
     .update(JSON.stringify([id, run.number, metadata.source, target, patch.diff])).digest("hex") : null;
   return { ...metadata, ...patch, attempt: run.number, target, digest };
 }
@@ -71,7 +73,7 @@ if (digest) {
     const run = getRun(id);
     if (run.mode !== "live") throw new Error("Expected a live run.");
     const approved = review(id);
-    if (approved.digest !== digest || approved.attempt !== run.number) {
+    if (!approved.target || approved.digest !== digest || approved.attempt !== run.number) {
       throw new Error("Reload the patch before verification.");
     }
     await checkSaved(run, false, Infinity, () => {
