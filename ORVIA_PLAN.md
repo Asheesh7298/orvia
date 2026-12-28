@@ -176,6 +176,12 @@ Open a captured sample cart diff and choose **Verify cart patch**. The worker ch
 
 **Acceptance check** — Run `pnpm test` for Git conflicts, additions, deletions and protection of later edits. Run `ORVIA_TEST_REPOSITORY=1 pnpm test:desktop` for cancellation, a moved commit, staging, reload and rollback in a disposable repository.
 
+### Desktop draft pull requests
+
+**Implemented** — After staging a verified change, [review the publication](README.md#publish-a-draft-pull-request) and confirm in Electron. Build a signed-off commit from the reviewed tree, push a new branch and record the draft PR number. Keep local rollback independent from remote publication.
+
+**Acceptance check** — Run `ORVIA_TEST_REPOSITORY=1 pnpm test:desktop`. The publishing test uses a temporary bare Git remote and a stand-in GitHub CLI. Check cancellation, commit parent and tree, sign-off, draft request and saved result after reload.
+
 ## Execution flow
 
 ```mermaid

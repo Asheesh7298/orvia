@@ -17,9 +17,9 @@ For an optional local setup check, run `pnpm orvia doctor`. It reports tool vers
 
 ## Linux desktop package
 
-On x86-64 Ubuntu or Debian with `dpkg-deb` and the development dependencies installed, run `pnpm package:linux`. The build writes `dist/orvia_0.1.0~preview8_amd64.deb`. To test the extracted application in a graphical session, run `pnpm test:package dist/orvia_0.1.0~preview8_amd64.deb`. This uses temporary profiles and stand-in coding agents.
+On x86-64 Ubuntu or Debian with `dpkg-deb` and the development dependencies installed, run `pnpm package:linux`. The build writes `dist/orvia_0.1.0~preview9_amd64.deb`. To test the extracted application in a graphical session, run `pnpm test:package dist/orvia_0.1.0~preview9_amd64.deb`. This uses temporary profiles and stand-in coding agents.
 
-Install the package from the project root with `sudo apt install ./dist/orvia_0.1.0~preview8_amd64.deb`. Open **Orvia** from the applications menu or run `orvia` in a terminal. The package bundles Electron and runs the compiled Orvia CLI with its embedded Node runtime. Install and sign in to the coding CLI you want to use. GitHub browsing also requires an authenticated `gh` command. If a CLI is available only in your shell, launch Orvia from that terminal.
+Install the package from the project root with `sudo apt install ./dist/orvia_0.1.0~preview9_amd64.deb`. Open **Orvia** from the applications menu or run `orvia` in a terminal. The package bundles Electron and runs the compiled Orvia CLI with its embedded Node runtime. Install and sign in to the coding CLI you want to use. GitHub browsing also requires an authenticated `gh` command. If a CLI is available only in your shell, launch Orvia from that terminal.
 
 Use `sudo apt remove orvia` to uninstall. Local run history and patches stay under `~/.orvia`.
 
@@ -76,6 +76,14 @@ In Electron, open **Runs → Review patch**. Read the complete diff and the proj
 **Apply and stage** changes the working files and Git index in the original checkout. It requires the recorded branch and commit, a clean checkout and a successful Git preflight. Inspect the result with `git diff --cached`. Orvia leaves committing and pushing to you.
 
 For an unchanged staged patch, choose **Roll back patch** in the same review and confirm. Orvia checks the recorded Git tree and reverses that patch only. After edits, unstaging, a commit, a branch change or a change to the saved patch, use Git to inspect the checkout. Avoid concurrent Git operations. Git and Orvia history are stored separately, so if interrupted, check `git status` and `git diff --cached` before retrying.
+
+### Publish a draft pull request
+
+In **Runs → Review patch**, verify and apply the patch first. With the verified changes still staged, enter a commit and PR title and select **Review publication**. Confirm the destination, visibility, active GitHub CLI account, base, staged tree and DCO sign-off in the native dialog. Cancel leaves the patch staged. Only confirm if you can sign off on the contribution and intend to publish the changes and commit email.
+
+Publishing requires a named branch, configured Git user name and email, and an authenticated GitHub CLI account with push access. The fetch and push URLs for `origin` must identify the same github.com repository. Orvia uses GitHub CLI credentials over HTTPS and requires the remote base to match the recorded commit. Repository browsing is independent of this action.
+
+**Push and create draft PR** creates a signed-off commit in a temporary repository, pushes a new `orvia/<run-id>` branch and requests a draft PR. The original checkout stays staged. Local rollback leaves GitHub unchanged. Orvia records one publication per run. If the request is interrupted or the PR is unconfirmed, check the remote branch and existing PRs on GitHub before opening one manually. Orvia never merges these drafts.
 
 ### Export a reviewed patch
 
