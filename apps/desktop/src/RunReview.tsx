@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { FileDiff, GitBranch, RefreshCw } from "lucide-react";
-import type { RunReview } from "../bridge";
+import type { RunReview, VerificationReport } from "../bridge";
 
 function lineStyle(line: string) {
   if (line.startsWith("diff --git ")) return "font-semibold bg-[var(--raised)]";
@@ -8,6 +8,47 @@ function lineStyle(line: string) {
   if (line.startsWith("+")) return "green bg-[var(--green)]/10";
   if (line.startsWith("-")) return "red bg-[var(--red)]/10";
   return "muted";
+}
+
+function Checks({ report }: { report: VerificationReport }) {
+  return <>
+    <p className="muted text-sm mt-1">
+      {report.target ?? "Earlier report"} · {report.elapsed} ms
+      {report.checkedAt && " · " + report.checkedAt + " UTC"}
+    </p>
+    {report.checks.map(check => <div className="mt-2" key={check.name}>
+      <span className={check.status === "passed" ? "green" : check.status === "failed" ? "red" : "muted"}>
+        {check.name} · {check.status}
+      </span>
+      {check.detail && <p className="muted text-sm whitespace-pre-wrap break-words">{check.detail}</p>}
+    </div>)}
+  </>;
+}
+
+function VerificationHistory({ reports }: { reports: VerificationReport[] }) {
+  const [latest, ...previous] = reports;
+  if (!latest) return <strong>Latest verification · not run</strong>;
+  return <div className="grid gap-3">
+    {latest.match === "current" ? <div>
+      <strong>Latest verification · {latest.verdict}</strong>
+      <Checks report={latest}/>
+    </div> : <div>
+      <p className="yellow">{latest.match === "changed"
+        ? "Patch or source changed. Verify again before relying on this result."
+        : "Couldn’t match the last report to this patch."}</p>
+      <strong>Previous result · {latest.verdict}</strong>
+      <Checks report={latest}/>
+    </div>}
+    {previous.length > 0 && <details className="rounded-lg border px-3 py-2">
+      <summary className="cursor-pointer text-sm font-medium">Earlier checks ({previous.length})</summary>
+      {previous.map((report, index) => <div className="border-t pt-2 mt-2" key={index}>
+        <strong>{report.verdict}</strong>
+        <span className="muted text-sm"> · {report.match === "current" ? "Same patch" :
+          report.match === "changed" ? "Different patch or source" : "Match unknown"}</span>
+        <Checks report={report}/>
+      </div>)}
+    </details>}
+  </div>;
 }
 
 type ReviewProps = { id: string; onVerified: () => void };
@@ -71,15 +112,7 @@ function ReviewContents({ id, onVerified }: ReviewProps) {
         <span className="flex gap-2 items-center"><GitBranch size={15}/>{source.branch || "Detached HEAD"}</span>
         <code className="muted" title={source.base}>{source.base.slice(0, 12)}</code>
       </div> : <p className="muted">Repository details unavailable for this run.</p>}
-      <div>
-        <strong>Latest verification · {review.verification.replaceAll("_", " ")}</strong>
-        {review.checks.map(check => <div className="mt-2" key={check.name}>
-          <span className={check.status === "passed" ? "green" : check.status === "failed" ? "red" : "muted"}>
-            {check.name} · {check.status}
-          </span>
-          {check.detail && <p className="muted text-sm whitespace-pre-wrap break-words">{check.detail}</p>}
-        </div>)}
-      </div>
+      <VerificationHistory reports={review.reports}/>
       {review.truncated && <p className="yellow">Partial diff. Open the saved patch file for the full change.</p>}
       <pre tabIndex={0} aria-label="Unified diff"
         className="overflow-auto min-w-0 max-h-[55vh] rounded-lg bg-[var(--bg)] py-3 text-sm leading-6">

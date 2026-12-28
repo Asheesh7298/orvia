@@ -5,7 +5,7 @@ import { withSlot } from "../../../src/storage/active.ts";
 import { targetsSampleCart } from "../../../src/verify/cart.ts";
 import { checkSaved } from "../../../src/cli/verify.ts";
 import { history } from "../../../src/storage/database.ts";
-import { getRun } from "../../../src/storage/runs.ts";
+import { getRun, verificationInput } from "../../../src/storage/runs.ts";
 import type { RunReview } from "../bridge.ts";
 
 function preview(path: string) {
@@ -29,29 +29,37 @@ function preview(path: string) {
 function review(id: string): RunReview {
   const run = getRun(id);
   if (run.mode !== "live") throw new Error("Expected a live run.");
+  const patch = preview(run.patchPath);
   const metadata = history(db => {
     const source = db.prepare("SELECT repository, branch, base FROM run_sources WHERE run_id = ?").get(id);
-    const latest = db.prepare(`
-      SELECT directory, verdict FROM verifications WHERE run_id = ? AND attempt = ?
-      ORDER BY rowid DESC LIMIT 1
-    `).get(id, run.number);
-    const checks = latest ? db.prepare(`
+    const origin = source ? {
+      repository: String(source.repository), branch: String(source.branch), base: String(source.base),
+    } : null;
+    const target = patch.truncated ? null : targetsSampleCart(patch.diff) ? "cart" :
+      origin ? "repository" : null;
+    const input = target ? verificationInput(patch.diff, target === "repository" ? origin! : undefined) : null;
+    const results = db.prepare(`
+      SELECT v.directory, v.verdict, v.elapsed_ms, i.digest, i.target, i.checked_at
+      FROM verifications v LEFT JOIN verification_inputs i ON i.directory = v.directory
+      WHERE v.run_id = ? AND v.attempt = ? ORDER BY v.rowid DESC LIMIT 10
+    `).all(id, run.number);
+    const checks = db.prepare(`
       SELECT name, status, detail FROM checks WHERE directory = ? AND run_id = ? AND attempt = ?
       ORDER BY rowid
-    `).all(latest.directory!, id, run.number) : [];
-    return {
-      source: source ? {
-        repository: String(source.repository), branch: String(source.branch), base: String(source.base),
-      } : null,
-      verification: String(latest?.verdict ?? "not_run"),
-      checks: checks.map(row => ({
-        name: String(row.name), status: String(row.status), detail: String(row.detail).slice(0, 2048),
+    `);
+    const reports = results.map((row): RunReview["reports"][number] => ({
+      verdict: String(row.verdict),
+      elapsed: Number(row.elapsed_ms),
+      checkedAt: row.checked_at ? String(row.checked_at) : null,
+      target: row.target ? String(row.target) : null,
+      match: !input || !row.digest ? "unknown" : input.digest === row.digest ? "current" : "changed",
+      checks: checks.all(row.directory!, id, run.number).map(check => ({
+        name: String(check.name), status: String(check.status), detail: String(check.detail).slice(0, 2048),
       })),
-    };
+    }));
+    return { source: origin, target, reports } as const;
   });
-  const patch = preview(run.patchPath);
-  const target = patch.truncated ? null : targetsSampleCart(patch.diff) ? "cart" :
-    metadata.source ? "repository" : null;
+  const { target } = metadata;
   const digest = target ? createHash("sha256")
     .update(JSON.stringify([id, run.number, metadata.source, target, patch.diff])).digest("hex") : null;
   return { ...metadata, ...patch, attempt: run.number, target, digest };

@@ -31,6 +31,15 @@ export type RunSummary = {
   patch: string | null;
 };
 
+export type VerificationReport = {
+  verdict: string;
+  elapsed: number;
+  checkedAt: string | null;
+  target: string | null;
+  match: "current" | "changed" | "unknown";
+  checks: { name: string; status: string; detail: string }[];
+};
+
 export type RunReview = {
   source: { repository: string; branch: string; base: string } | null;
   attempt: number;
@@ -38,8 +47,7 @@ export type RunReview = {
   truncated: boolean;
   target: "cart" | "repository" | null;
   digest: string | null;
-  verification: string;
-  checks: { name: string; status: string; detail: string }[];
+  reports: VerificationReport[];
 };
 
 export interface DesktopBridge {
