@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Attempt, Task } from "../types.ts";
@@ -72,7 +72,15 @@ export function getRun(id: string) {
   });
 }
 
+export function verificationInput(patch: string, source?: { repository: string; base: string }) {
+  const target = source ? "repository" : "cart";
+  const digest = createHash("sha256")
+    .update(JSON.stringify([target, source?.repository, source?.base, patch])).digest("hex");
+  return { target, digest };
+}
+
 export function recordVerification(
+  input: ReturnType<typeof verificationInput>,
   run: Saved, directory: string, elapsed: number, report: Awaited<ReturnType<typeof verifyCart>>,
 ) {
   history(db => {
@@ -81,6 +89,8 @@ export function recordVerification(
     if (result.changes !== 1) throw new Error("Verification could not be recorded.");
     db.prepare("INSERT INTO verifications (directory, run_id, attempt, verdict, elapsed_ms) VALUES (?,?,?,?,?)")
       .run(directory, run.id, run.number, report.status, elapsed);
+    db.prepare("INSERT INTO verification_inputs (directory, digest, target) VALUES (?,?,?)")
+      .run(directory, input.digest, input.target);
     const insert = db.prepare(`INSERT INTO checks (run_id, attempt, directory, name, status, detail, model_calls)
       VALUES (?, ?, ?, ?, ?, ?, ?)`);
     for (const check of report.checks) {
