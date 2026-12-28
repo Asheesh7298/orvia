@@ -57,7 +57,8 @@ function ReviewContents({ id, onVerified }: ReviewProps) {
   const [checking, setChecking] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [notice, setNotice] = useState("");
-  const busy = checking || exporting;
+  const [changing, setChanging] = useState(false);
+  const busy = checking || exporting || changing;
   const [error, setError] = useState("");
   const [review, setReview] = useState<RunReview>();
   const [failed, setFailed] = useState(false);
@@ -71,6 +72,24 @@ function ReviewContents({ id, onVerified }: ReviewProps) {
     });
     return () => { current = false; };
   }, [id, revision]);
+
+  async function changePatch() {
+    if (!review?.digest || !review.change || busy) return;
+    setChanging(true);
+    setError("");
+    setNotice("");
+    try {
+      const updated = await window.orvia!.changePatch(id, review.digest, review.change);
+      if (!updated) return setNotice("Cancelled. No changes applied.");
+      setReview(updated);
+      setNotice(review.change === "apply" ? "Patch staged. Review with git diff --cached before committing." :
+        "Patch rolled back.");
+    } catch {
+      setError("Couldn’t complete the change. Check git status, the branch and base commit, then reload the patch.");
+    } finally {
+      setChanging(false);
+    }
+  }
 
   async function exportPatch() {
     if (!review?.digest || busy) return;
@@ -111,10 +130,13 @@ function ReviewContents({ id, onVerified }: ReviewProps) {
   return <section aria-label="Saved patch" className="mt-4 border-t pt-4 grid gap-4 min-w-0">
     <div className="flex flex-wrap gap-3 items-center">
       <h2 className="mr-auto">Saved patch {review && <span className="muted">· Attempt {review.attempt}</span>}</h2>
+      {review?.change && <button className="primary" disabled={busy} onClick={changePatch}>
+        {changing ? "Working…" : review.change === "apply" ? "Apply verified patch" : "Roll back patch"}
+      </button>}
       {review?.digest && <button className="secondary" disabled={busy} onClick={exportPatch}>
         <Download size={14}/>{exporting ? "Exporting…" : "Export patch"}
       </button>}
-      {review?.target && <button className="primary" disabled={busy} onClick={verify}>
+      {review?.target && <button className={review.change ? "secondary" : "primary"} disabled={busy} onClick={verify}>
         {checking ? "Verifying…" : review.target === "repository" ? "Verify repository" : "Verify cart patch"}
       </button>}
       <button className="secondary" disabled={busy} onClick={() => {
@@ -126,6 +148,10 @@ function ReviewContents({ id, onVerified }: ReviewProps) {
       }}><RefreshCw size={14}/>Reload patch</button>
     </div>
     {error && <p role="alert" className="red">{error}</p>}
+    {review?.change && review.source && <p className="text-sm break-all">
+      {review.change === "apply" ? "Apply requires a clean checkout" : "Rollback requires the original staged changes"}
+      {" · "}{review.source.repository} · {review.source.branch || "Detached HEAD"} · {review.source.base.slice(0, 12)}
+    </p>}
     {notice && <p role="status" className="text-sm">{notice}</p>}
     {review?.target && <p className="muted text-sm" role="status">
       {review.target === "repository" ? (checking ? "Checking the saved patch in Docker…" :

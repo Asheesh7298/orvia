@@ -25,7 +25,7 @@ pnpm orvia status
 pnpm orvia usage
 ```
 
-The dry run shows available providers, the chosen agent, its selection reason, initial context and limits. A live run returns a patch, verification evidence and usage. The developer reviews the patch before applying it. The original checkout stays untouched.
+The dry run shows available providers, the chosen agent, its selection reason, initial context and limits. A live run returns a patch, verification evidence and usage. The developer reviews the patch before applying it. Capture and verification leave the original checkout untouched. Desktop application requires separate approval.
 
 ## Implementation and acceptance criteria
 
@@ -169,6 +169,12 @@ Open a captured sample cart diff and choose **Verify cart patch**. The worker ch
 **Implemented** — Save a complete [reviewed patch](README.md#export-a-reviewed-patch) through the native Save dialog. Electron receives a run ID and preview digest from the renderer, resolves the destination through the dialog and checks the saved run again before creating the file.
 
 **Acceptance check** — The Electron suite checks cancellation, partial previews, stale diffs, destinations inside the recorded checkout and existing files. Compare the exported bytes to the saved patch, run `git apply --check` and confirm a clean source checkout.
+
+### Desktop patch application and rollback
+
+**Implemented** — [Apply a verified patch](README.md#apply-or-roll-back-a-verified-patch) after a native confirmation. Recheck the preview and latest passing report under the task lock. Require the pinned checkout and a clean Git status before staging. Store the digest and staged tree in SQLite so a later confirmation can reverse the unchanged patch.
+
+**Acceptance check** — Run `pnpm test` for Git conflicts, additions, deletions and protection of later edits. Run `ORVIA_TEST_REPOSITORY=1 pnpm test:desktop` for cancellation, a moved commit, staging, reload and rollback in a disposable repository.
 
 ## Execution flow
 

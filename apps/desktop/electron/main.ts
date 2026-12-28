@@ -15,7 +15,7 @@ const renderer = join(app.getAppPath(), "apps/desktop/dist/index.html");
 const workspaceUrl = pathToFileURL(renderer).href;
 
 // The CLI adapters use bounded synchronous probes. Keep them off the UI thread.
-function workerResult<T>(script: URL, workerData?: { id: string; digest?: string }) {
+function workerResult<T>(script: URL, workerData?: { id: string; digest?: string; action?: "apply" | "rollback" }) {
   return new Promise<T>((resolve, reject) => {
     const worker = new Worker(script, { workerData });
     worker.once("message", report => {
@@ -42,6 +42,7 @@ function connectWorkspace(window: BrowserWindow) {
   let generation = 0;
   let launching = false;
   let exporting = false;
+  let changing = false;
   let active: { id: string; cancel: () => boolean } | undefined;
   let reading: Promise<RunSummary[]> | undefined;
   const github = githubSession(url => shell.openExternal(url));
@@ -87,6 +88,39 @@ function connectWorkspace(window: BrowserWindow) {
   }
   contents.ipc.handle("orvia:reviewRun", (event, ...args) => readReview(event, args, false));
   contents.ipc.handle("orvia:verifyPatch", (event, ...args) => readReview(event, args, true));
+  contents.ipc.handle("orvia:changePatch", async (event, ...args) => {
+    await requireSession(event);
+    if (changing || args.length !== 3) throw new Error("Invalid patch request.");
+    const id = z.uuid().parse(args[0]);
+    const digest = z.string().regex(/^[a-f0-9]{64}$/).parse(args[1]);
+    const action = z.enum(["apply", "rollback"]).parse(args[2]);
+    const started = generation;
+    changing = true;
+    try {
+      const review = await readReview(event, [id], false);
+      if (review.digest !== digest || review.change !== action || !review.source) {
+        throw new Error("Reload and review the patch.");
+      }
+      const { repository, branch, base } = review.source;
+      const undo = action === "rollback";
+      const choice = await dialog.showMessageBox(window, {
+        type: "warning", defaultId: 0, cancelId: 0,
+        buttons: ["Cancel", undo ? "Roll back patch" : "Apply and stage"],
+        message: undo ? "Reverse the staged changes?" : "Apply and stage the verified changes?",
+        detail: [repository, branch || "Detached HEAD", base, "Run " + id + " · Attempt " + review.attempt,
+          undo ? "Only the unchanged staged patch can be reversed." : "No commit or push will be made."].join("\n"),
+      });
+      if (choice.response !== 1) return null;
+      await requireSession(event);
+      if (started !== generation) throw new Error("Session expired.");
+      const updated = await workerResult<RunReview>(new URL("./review.js", import.meta.url), { id, digest, action });
+      await requireSession(event);
+      if (started !== generation) throw new Error("Session expired.");
+      return updated;
+    } finally {
+      changing = false;
+    }
+  });
   contents.ipc.handle("orvia:exportPatch", async (event, ...args): Promise<ExportResult> => {
     await requireSession(event);
     if (exporting || args.length !== 2) throw new Error("Invalid export request.");

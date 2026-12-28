@@ -31,7 +31,7 @@ test("limits the renderer to validated workspace requests", async ({ desktop }) 
   const page = await desktop.firstWindow();
   await expect(page.getByRole("heading", { name: "Active tasks" })).toBeVisible();
   expect(await page.evaluate(() => Object.keys(window.orvia!).sort())).toEqual([
-    "account", "cancelRun", "checkProviders", "chooseFolder", "exportPatch", "github", "launchTask", "onSignedOut", "recentRuns", "reviewRun", "verifyPatch",
+    "account", "cancelRun", "changePatch", "checkProviders", "chooseFolder", "exportPatch", "github", "launchTask", "onSignedOut", "recentRuns", "reviewRun", "verifyPatch",
   ]);
   await expect(page.evaluate(() => window.orvia!.account({
     action: "social", provider: "file:///tmp" as "github",
@@ -309,13 +309,49 @@ test("verifies a saved Node patch against its recorded commit", async ({ desktop
   await expect(review).toContainText("Only verify trusted code");
   const verify = review.getByRole("button", { name: "Verify repository" });
   await verify.click();
+  const apply = review.getByRole("button", { name: "Apply verified patch" });
   await expect(review).toContainText("test · unavailable");
+  await expect(apply).toHaveCount(0);
   if (process.env.ORVIA_TEST_REPOSITORY === "1") {
     symlinkSync("/usr/bin/docker", info.outputPath("docker"));
     await verify.click();
     await expect(review).toContainText("test · passed", { timeout: 15000 });
     await review.getByRole("button", { name: "Reload patch" }).click();
     await expect(review).toContainText("Latest verification · passed");
+    const branch = git(repo, "branch", "--show-current").trim();
+    const base = git(repo, "rev-parse", "HEAD^").trim();
+    await desktop.evaluate(({ dialog }, expected) => {
+      let prompts = 0;
+      dialog.showMessageBox = async (first, second?: Electron.MessageBoxOptions) => {
+        const options = second ?? ("detail" in first ? first : undefined);
+        if (options?.defaultId !== 0 || !expected.every(value => options.detail?.includes(value))) {
+          throw new Error("Missing checkout details or unsafe default");
+        }
+        return { response: prompts++ === 0 ? 0 : 1, checkboxChecked: false };
+      };
+    }, [repo, branch, base]);
+    await apply.click();
+    await expect(review).toContainText("Cancelled. No changes applied.");
+    await apply.click();
+    await expect(review).toContainText("Couldn’t complete the change");
+    expect(git(repo, "status", "--porcelain")).toBe("");
+    // Move the disposable fixture branch back to the exact recorded commit.
+    git(repo, "switch", "--detach", base);
+    git(repo, "branch", "-f", branch, base);
+    git(repo, "switch", branch);
+    await apply.click();
+    await expect(review).toContainText("Patch staged");
+    expect(git(repo, "show", ":value.txt")).toBe("updated\n");
+    await review.getByRole("button", { name: "Reload patch" }).click();
+    const undo = review.getByRole("button", { name: "Roll back patch" });
+    writeFileSync(join(repo, "value.txt"), "local edit");
+    await undo.click();
+    await expect(review).toContainText("Couldn’t complete the change");
+    expect(readFileSync(join(repo, "value.txt"), "utf8")).toBe("local edit");
+    git(repo, "restore", "value.txt");
+    await undo.click();
+    await expect(review).toContainText("Patch rolled back");
+    expect(git(repo, "status", "--porcelain")).toBe("");
   }
   const result = process.env.ORVIA_TEST_REPOSITORY === "1" ? "passed" : "unavailable";
   const [run] = await page.evaluate(async () => (await window.orvia!.recentRuns()).runs);
@@ -326,6 +362,7 @@ test("verifies a saved Node patch against its recorded commit", async ({ desktop
   const reload = review.getByRole("button", { name: "Reload patch" });
   await reload.click();
   await expect(review).toContainText("Patch or source changed");
+  await expect(apply).toHaveCount(0);
   await expect(review).toContainText("Previous result · " + result);
   await expect(review).not.toContainText("Latest verification · passed");
   await verify.click();
