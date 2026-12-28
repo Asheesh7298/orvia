@@ -6,11 +6,17 @@ These results describe one Linux installation. Run `pnpm orvia doctor` for the v
 | --- | --- | --- | --- |
 | Codex | `codex` 0.179.0, ChatGPT login detected, remaining quota unknown | Live-verified | The router selected one CLI for cart persistence. The patch applied cleanly, passed TypeScript, two logic tests and two Chromium tests. |
 | Claude Code | `claude` 2.1.335, signed out | Fixture-tested, live blocked | The explicit dry run stopped. A stand-in changed the empty-cart message in `index.html`. The test applied the patch in a copy and checked the text and hidden state. |
-| Gemini via Antigravity | `agy` missing, version and authentication unavailable | Fixture-tested, live blocked | The explicit dry run stopped. A stand-in exercised model selection and a quantity fix. Running the patched function with 0, 1 and 2 returned 0, 0 and 1. |
+| Gemini via Antigravity | `agy` 1.6.4, Google OAuth, `gemini-helium-high` | Live-verified | The cart persistence fix passed patch application, TypeScript, logic and browser checks. |
 
 The Gemini adapter requires Antigravity. The standalone Gemini CLI cannot supply this adapter. The UI and quantity exercises test routing, CLI messages, patch capture and the resulting changes using scripted responses. They do not establish live model quality. The built-in Docker verifier covers the standalone cart persistence sample only.
 
-## Inspect the live result
+## Gemini live check
+
+The initial access checks exceeded three seconds, even though Google OAuth was active. Orvia now allows up to 15 seconds each for `agy usage --json` and `agy models`. Both the CLI and Electron detected the account.
+
+The first live task produced no patch after a shell command needed approval. A separate task explicitly requested built-in file tools, named `cart.ts` and left testing to Orvia. Gemini saved the remaining items after removal. The source checkout stayed clean and the desktop review matched the passing report. This exercise used the CLI for execution and Electron for access and review.
+
+## Inspect the Codex live result
 
 The [redacted record](demo/run.json) contains the routing inputs, decision, verification results and reported usage. The captured diff matched the [reference patch](../evaluators/cart/reference.patch) byte for byte. Chromium recorded [the remaining pens](demo/after-reload.png) and [the empty cart](demo/last-item.png). The original Git checkout stayed clean.
 

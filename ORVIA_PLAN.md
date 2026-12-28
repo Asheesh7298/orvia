@@ -52,7 +52,7 @@ The dry run shows available providers, the chosen agent, its selection reason, i
 
 ### Route to one provider
 
-**Implemented** — [Preview a decision](README.md#routing-rules) with `--dry-run`. Live runs require an explicit `--repo`. Routing and one-agent execution are covered by offline tests. Claude Code and Gemini still need live validation.
+**Implemented** — [Preview a decision](README.md#routing-rules) with `--dry-run`. Live runs require an explicit `--repo`. Routing and one-agent execution are covered by offline tests. Codex and Gemini passed live cart verification. Claude Code still needs live validation.
 
 - Add thin adapters for [Claude Code](https://code.claude.com/docs/en/cli-reference) and [Gemini via Antigravity](https://antigravity.google/docs/cli/headless/). Use the same provider contract for detection, execution and usage parsing.
 - Implement the routing rules below. Use file paths and ripgrep matches to assemble a short context summary. Show the selected paths in the dry run.
@@ -84,7 +84,7 @@ The dry run shows available providers, the chosen agent, its selection reason, i
 
 ### Validate integrations and prepare the demo
 
-**Implemented** — [Replay the recorded run](docs/demo/README.md) with `pnpm orvia demo`. Codex passed live verification. Claude Code and Gemini passed stand-in exercises with live access blocked. The [validation report](docs/integrations.md) records versions, access and the explicit provider switch after a simulated quota stop.
+**Implemented** — [Replay the recorded run](docs/demo/README.md) with `pnpm orvia demo`. Codex and Gemini passed live verification. Claude Code passed stand-in exercises with live access blocked. The [validation report](docs/integrations.md) records versions, access and the explicit provider switch after a simulated quota stop.
 
 - Exercise each available adapter on a different small task. Use cart persistence, an empty-state UI change and a quantity boundary fix. Record the exact CLI version, authentication outcome and checks for each.
 - Confirm that a quota error stops cleanly and that a developer can explicitly select a different provider for a subsequent attempt.
