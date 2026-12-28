@@ -9,13 +9,17 @@ import { createAccount } from "./account.ts";
 import { githubRequest } from "../github.ts";
 import { githubSession } from "./github.ts";
 
+import { pullTitle, type PublicationPlan } from "../../../src/runner/publish.ts";
 import { launchRequest, launchTask } from "./launch.ts";
 
 const renderer = join(app.getAppPath(), "apps/desktop/dist/index.html");
 const workspaceUrl = pathToFileURL(renderer).href;
 
 // The CLI adapters use bounded synchronous probes. Keep them off the UI thread.
-function workerResult<T>(script: URL, workerData?: { id: string; digest?: string; action?: "apply" | "rollback" }) {
+function workerResult<T>(script: URL, workerData?: {
+  id: string; digest?: string; action?: "apply" | "rollback";
+  publication?: { title: string; approved?: PublicationPlan };
+}) {
   return new Promise<T>((resolve, reject) => {
     const worker = new Worker(script, { workerData });
     worker.once("message", report => {
@@ -88,6 +92,40 @@ function connectWorkspace(window: BrowserWindow) {
   }
   contents.ipc.handle("orvia:reviewRun", (event, ...args) => readReview(event, args, false));
   contents.ipc.handle("orvia:verifyPatch", (event, ...args) => readReview(event, args, true));
+  contents.ipc.handle("orvia:publishPatch", async (event, ...args) => {
+    await requireSession(event);
+    if (changing || args.length !== 3) throw new Error("Invalid publication request.");
+    const id = z.uuid().parse(args[0]);
+    const digest = z.string().regex(/^[a-f0-9]{64}$/).parse(args[1]);
+    const title = pullTitle.parse(args[2]);
+    const started = generation;
+    const script = new URL("./review.js", import.meta.url);
+    async function ensureCurrent() {
+      await requireSession(event);
+      if (started !== generation) throw new Error("Session expired.");
+    }
+    changing = true;
+    try {
+      const plan = await workerResult<PublicationPlan>(script, { id, digest, publication: { title } });
+      await ensureCurrent();
+      const choice = await dialog.showMessageBox(window, {
+        type: "warning", defaultId: 0, cancelId: 0,
+        buttons: ["Cancel", "Push and create draft PR"],
+        message: "Publish to " + plan.repo + " (" + (plan.private ? "private" : "public") + ")?",
+        detail: ["GitHub account @" + plan.login, plan.branch + " → " + plan.base, "Base " + plan.sha,
+          "Staged tree " + plan.tree, "Commit and PR title", title,
+          "Signed-off-by: " + plan.name + " <" + plan.email + ">",
+          "This publishes your staged patch and sign-off. Local changes stay staged."].join("\n"),
+      });
+      if (choice.response !== 1) return null;
+      await ensureCurrent();
+      const result = await workerResult<RunReview>(script, { id, digest, publication: { title, approved: plan } });
+      await ensureCurrent();
+      return result;
+    } finally {
+      changing = false;
+    }
+  });
   contents.ipc.handle("orvia:changePatch", async (event, ...args) => {
     await requireSession(event);
     if (changing || args.length !== 3) throw new Error("Invalid patch request.");

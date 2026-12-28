@@ -48,12 +48,14 @@ export type RunReview = {
   target: "cart" | "repository" | null;
   digest: string | null;
   reports: VerificationReport[];
+  publication: { repository: string; branch: string; number: number | null } | null;
   change: "apply" | "rollback" | null;
 };
 
 export type ExportResult = "saved" | "cancelled" | "changed" | "exists" | "destination";
 
 export interface DesktopBridge {
+  publishPatch(id: string, digest: string, title: string): Promise<RunReview | null>;
   changePatch(id: string, digest: string, action: "apply" | "rollback"): Promise<RunReview | null>;
   exportPatch(id: string, digest: string): Promise<ExportResult>;
   verifyPatch(id: string, digest: string): Promise<RunReview>;

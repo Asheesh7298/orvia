@@ -3,6 +3,7 @@ import { closeSync, constants, fstatSync, openSync, readSync, realpathSync } fro
 import { parentPort, workerData } from "node:worker_threads";
 import { createHash } from "node:crypto";
 import { withSlot } from "../../../src/storage/active.ts";
+import { createDraft, publicationPlan, pushPatch } from "../../../src/runner/publish.ts";
 import { changeCheckout } from "../../../src/runner/apply.ts";
 import { requireCart, targetsSampleCart } from "../../../src/verify/cart.ts";
 import { checkSaved } from "../../../src/cli/verify.ts";
@@ -60,7 +61,12 @@ function review(id: string): RunReview {
         name: String(check.name), status: String(check.status), detail: String(check.detail).slice(0, 2048),
       })),
     }));
-    return { source: origin, target, reports } as const;
+    const published = db.prepare("SELECT repository, branch, pull_number FROM published_patches WHERE run_id = ?").get(id);
+    const publication = published ? {
+      repository: String(published.repository), branch: String(published.branch),
+      number: published.pull_number === null ? null : Number(published.pull_number),
+    } : null;
+    return { source: origin, target, reports, publication } as const;
   });
   const { target } = metadata;
   const digest = !patch.truncated ? createHash("sha256")
@@ -73,37 +79,69 @@ function review(id: string): RunReview {
   return { ...metadata, ...patch, attempt: run.number, target, digest, change };
 }
 
-const { id, digest, action } = workerData;
-if (digest) {
-  await withSlot(async () => {
-    const run = getRun(id);
-    if (run.mode !== "live") throw new Error("Expected a live run.");
-    const approved = review(id);
-    if (!approved.target || approved.digest !== digest || approved.attempt !== run.number) {
-      throw new Error("Reload the patch before verification.");
+const { id, digest, action, publication } = workerData;
+if (publication) {
+  const result = await withSlot(async () => {
+    const current = review(id);
+    const latest = current.reports[0];
+    if (!current.source || current.digest !== digest || current.change !== "rollback" || current.publication ||
+        latest?.match !== "current" || latest.verdict !== "passed") throw new Error("Review the staged patch again.");
+    const row = history(db => db.prepare("SELECT staged_tree FROM applied_patches WHERE run_id = ? AND digest = ?")
+      .get(id, digest));
+    if (!row) throw new Error("Missing staged patch.");
+    const plan = publicationPlan(current.source, String(row.staged_tree), id, publication.title);
+    if (!publication.approved) return plan;
+    if (JSON.stringify(publication.approved) !== JSON.stringify(plan)) throw new Error("Publication details changed.");
+    const commit = pushPatch(plan, current.source, current.diff);
+    history(db => db.prepare("INSERT INTO published_patches (run_id, repository, branch, commit_sha) VALUES (?,?,?,?)")
+      .run(id, plan.repo, plan.branch, commit));
+    let number;
+    try {
+      number = createDraft(plan, commit);
+    } catch {
+      // Never repeat a successful push when the PR request fails or times out.
+      return review(id);
     }
-    if (action) {
-      if (action !== approved.change || !approved.source) throw new Error("Review this patch again.");
-      const source = approved.source;
-      if (approved.target === "cart") requireCart(source.repository, source.base);
-      if (action === "apply") {
-        const tree = changeCheckout(source, approved.diff);
-        history(db => db.prepare("INSERT INTO applied_patches (run_id, digest, staged_tree) VALUES (?, ?, ?)")
-          .run(id, digest, tree));
-      } else {
-        const receipt = history(db => db.prepare("SELECT staged_tree FROM applied_patches WHERE run_id = ? AND digest = ?")
-          .get(id, digest));
-        if (!receipt) throw new Error("No matching staged patch.");
-        changeCheckout(source, approved.diff, String(receipt.staged_tree));
-        history(db => db.prepare("DELETE FROM applied_patches WHERE run_id = ? AND digest = ?").run(id, digest));
-      }
-      return;
-    }
-    await checkSaved(run, false, Infinity, () => {
-      const current = review(id);
-      if (current.digest !== digest) throw new Error("Reload the patch before verification.");
-      return current.diff;
-    }, approved.target === "repository" ? approved.source! : undefined);
+    history(db => db.prepare("UPDATE published_patches SET pull_number = ? WHERE run_id = ?").run(number, id));
+    return review(id);
   });
+  parentPort!.postMessage(result);
+} else {
+  await handleReview();
 }
-parentPort!.postMessage(review(id));
+
+async function handleReview() {
+  if (digest) {
+    await withSlot(async () => {
+      const run = getRun(id);
+      if (run.mode !== "live") throw new Error("Expected a live run.");
+      const approved = review(id);
+      if (!approved.target || approved.digest !== digest || approved.attempt !== run.number) {
+        throw new Error("Reload the patch before verification.");
+      }
+      if (action) {
+        if (action !== approved.change || !approved.source) throw new Error("Review this patch again.");
+        const source = approved.source;
+        if (approved.target === "cart") requireCart(source.repository, source.base);
+        if (action === "apply") {
+          const tree = changeCheckout(source, approved.diff);
+          history(db => db.prepare("INSERT INTO applied_patches (run_id, digest, staged_tree) VALUES (?, ?, ?)")
+            .run(id, digest, tree));
+        } else {
+          const receipt = history(db => db.prepare("SELECT staged_tree FROM applied_patches WHERE run_id = ? AND digest = ?")
+            .get(id, digest));
+          if (!receipt) throw new Error("No matching staged patch.");
+          changeCheckout(source, approved.diff, String(receipt.staged_tree));
+          history(db => db.prepare("DELETE FROM applied_patches WHERE run_id = ? AND digest = ?").run(id, digest));
+        }
+        return;
+      }
+      await checkSaved(run, false, Infinity, () => {
+        const current = review(id);
+        if (current.digest !== digest) throw new Error("Reload the patch before verification.");
+        return current.diff;
+      }, approved.target === "repository" ? approved.source! : undefined);
+    });
+  }
+  parentPort!.postMessage(review(id));
+}
