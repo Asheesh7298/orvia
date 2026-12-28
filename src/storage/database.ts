@@ -28,6 +28,12 @@ export function history<T>(action: (db: DatabaseSync) => T) {
       branch TEXT NOT NULL,
       base TEXT NOT NULL
     ) STRICT`);
+    db.exec(`CREATE TABLE IF NOT EXISTS verification_inputs (
+      directory TEXT PRIMARY KEY REFERENCES verifications(directory) ON DELETE CASCADE,
+      digest TEXT NOT NULL,
+      target TEXT NOT NULL,
+      checked_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    ) STRICT`);
     const result = action(db);
     db.exec("COMMIT");
     return result;

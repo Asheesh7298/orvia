@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { z } from "zod";
 import { fixtureName, fixtureProvider } from "../providers/fixture.ts";
-import { getRun, saveRun, recordVerification, type Saved } from "../storage/runs.ts";
+import { getRun, saveRun, recordVerification, verificationInput, type Saved } from "../storage/runs.ts";
 import { historyPath } from "../storage/database.ts";
 import { withSlot } from "../storage/active.ts";
 import type { Task, Attempt } from "../types.ts";
@@ -72,12 +72,13 @@ export async function checkSaved(run: Saved, baseline = false, deadline = Infini
   const patch = readPatch(path);
   if (baseline && patch !== "") throw new Error("Baseline run must have no changes.");
   const directory = mkdtempSync(join(dirname(path), "verification-"));
+  const input = verificationInput(patch, source);
   const report = source ? await verifyRepository(source, patch, directory) :
     await verifyCart(baseline ? null : patch, directory, deadline);
   if (readPatch(path) !== patch) {
-    recordVerification(run, directory, Math.round(performance.now() - started), { ...report, status: "unavailable" });
+    recordVerification(input, run, directory, Math.round(performance.now() - started), { ...report, status: "unavailable" });
     throw new Error("Patch changed during verification. Run the checks again.");
   }
-  recordVerification(run, directory, Math.round(performance.now() - started), report);
+  recordVerification(input, run, directory, Math.round(performance.now() - started), report);
   return { report, patch, directory };
 }

@@ -73,7 +73,7 @@ export function RunsPage() {
           </div>
           <p className="muted text-sm mt-3 break-all">Run ID · {run.id}</p>
           {run.patch && <p className="mt-2 break-all text-sm">Patch · <code>{run.patch}</code></p>}
-          <p className="mt-2 text-sm">Verification · {run.verification.replaceAll("_", " ")}</p>
+          <p className="mt-2 text-sm">Last recorded result · {run.verification.replaceAll("_", " ")}</p>
           {run.patch && <PatchReview key={run.patch} id={run.id} onVerified={() => setRefresh(value => value + 1)}/>}
         </li>;
       })}

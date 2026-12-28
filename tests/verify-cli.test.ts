@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, expect, it } from "vitest";
+import { verificationInput } from "../src/storage/runs.ts";
 import { sampleRepo } from "./repository.ts";
 
 let home: string;
@@ -43,6 +44,10 @@ it("keeps earlier evidence and updates the same run on recheck", () => {
     expect(next.stdout).not.toContain(folder);
     expect(rows.all()).toEqual([{ id, verification: "failed" }]);
     expect(readFileSync(report, "utf8")).toBe(before);
+    const inputs = db.prepare("SELECT digest, target FROM verification_inputs").all();
+    expect(inputs).toHaveLength(2);
+    expect(inputs[0]?.digest).not.toEqual(inputs[1]?.digest);
+    expect(inputs.map(input => input.target)).toEqual(["cart", "cart"]);
   } finally {
     db.close();
   }
@@ -112,4 +117,14 @@ it("keeps a fresh unavailable demo check separate from the recorded pass and liv
   expect(result.stdout).toContain("Verification: unavailable");
   expect(cli("usage").stdout).toContain("No live attempts");
   expect(cli("status").stdout).toContain("Verification: unavailable");
+});
+
+it("distinguishes identical patches checked on different sources and targets", () => {
+  const patch = "same patch";
+  const source = { repository: "/projects/one", base: "a".repeat(40) };
+  const input = verificationInput(patch, source);
+  expect(verificationInput(patch, { ...source })).toEqual(input);
+  expect(verificationInput(patch, { ...source, repository: "/projects/two" }).digest).not.toBe(input.digest);
+  expect(verificationInput(patch, { ...source, base: "b".repeat(40) }).digest).not.toBe(input.digest);
+  expect(verificationInput(patch).digest).not.toBe(input.digest);
 });
