@@ -62,7 +62,7 @@ export interface DesktopBridge {
   reviewRun(id: string): Promise<RunReview>;
   recentRuns(): Promise<{ runs: RunSummary[]; cancellable: string | null }>;
   cancelRun(id: string): Promise<boolean>;
-  launchTask(request: { task: string; provider: keyof ProviderReport }): Promise<string>;
+  launchTask(request: { task: string; provider: keyof ProviderReport | "auto" }): Promise<string>;
   github(request: GitHubRequest): Promise<GitHubResult>;
   account(request: AccountRequest): Promise<AccountState>;
   onSignedOut(callback: () => void): () => void;

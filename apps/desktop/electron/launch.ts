@@ -7,7 +7,7 @@ import { z } from "zod";
 
 export const launchRequest = z.strictObject({
   task: z.string().trim().min(1).max(2200),
-  provider: z.enum(["codex", "claude", "gemini"]),
+  provider: z.enum(["codex", "claude", "gemini", "auto"]),
 });
 const execute = promisify(execFile);
 
@@ -19,17 +19,18 @@ export async function launchTask(window: BrowserWindow, request: z.infer<typeof 
   const repository = folder.filePaths[0];
   if (folder.canceled || !repository || !current()) return "Run canceled.";
 
-  async function run(preview: boolean) {
+  async function run(approvedPlan?: string) {
     const entry = app.isPackaged ? "dist/src/cli/index.js" : "src/cli/index.ts";
     const args = [join(app.getAppPath(), entry), "run", "--repo", repository!,
-      "--provider", request.provider, ...(preview ? ["--dry-run"] : []), "--", request.task];
+      ...(request.provider === "auto" ? [] : ["--provider", request.provider]),
+      ...(approvedPlan ? ["--expect-plan", approvedPlan] : ["--dry-run"]), "--", request.task];
     try {
       const execution = execute(app.isPackaged ? process.execPath : "node", args, {
         cwd: app.getAppPath(), maxBuffer: 1024 * 1024,
         env: app.isPackaged ? { ...process.env, ELECTRON_RUN_AS_NODE: "1" } : process.env,
       });
       const child = execution.child;
-      if (!preview && child.stdout) {
+      if (approvedPlan && child.stdout) {
         const lines = createInterface({ input: child.stdout });
         lines.on("line", line => {
           if (!line.startsWith("Run ID: ")) return;
@@ -46,7 +47,13 @@ export async function launchTask(window: BrowserWindow, request: z.infer<typeof 
     }
   }
 
-  const plan = await run(true);
+  const preview = await run();
+  const ids = preview.split("\n").filter(line => line.startsWith("Plan ID: "));
+  const planId = ids[0]?.slice("Plan ID: ".length);
+  if (ids.length !== 1 || !planId || !/^[a-f0-9]{64}$/.test(planId)) {
+    throw new Error("Could not identify the routing plan. Preview again.");
+  }
+  const plan = preview.replace("Plan ID: " + planId + "\n", "");
   if (!current()) return "Run canceled.";
   const choice = await dialog.showMessageBox(window, {
     type: "question", message: "Launch this coding task?", buttons: ["Cancel", "Launch task"],
@@ -54,5 +61,5 @@ export async function launchTask(window: BrowserWindow, request: z.infer<typeof 
     detail: [repository, request.task, plan, "This live run can use your coding agent allowance."].join("\n\n"),
   });
   if (choice.response !== 1 || !current()) return "Run canceled.";
-  return run(false);
+  return run(planId);
 }
