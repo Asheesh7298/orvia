@@ -121,3 +121,22 @@ it("rejects ambiguous or unsupported routing flags before execution", () => {
   }
   expect(existsSync(join(home, "calls"))).toBe(false);
 });
+
+it("binds approval to the task, checkout, selected agent and limits", { timeout: 20000 }, () => {
+  const id = preview().match(/^Plan ID: ([a-f0-9]{64})$/m)?.[1];
+  expect(id).toBeDefined();
+  const flags = ["run", "--repo", repo, "--expect-plan", id!];
+  const task = "Fix persistence";
+  configure({ routing: "history" });
+  expect(cli(1, ...flags, task)).toContain("run plan changed");
+  configure();
+  expect(cli(1, ...flags, "Fix something else")).toContain("run plan changed");
+  expect(cli(1, ...flags, "--timeout", "20", task)).toContain("run plan changed");
+  const branch = git(repo, "branch", "--show-current").trim();
+  git(repo, "switch", "-c", "changed");
+  expect(cli(1, ...flags, task)).toContain("run plan changed");
+  expect(existsSync(join(home, "calls"))).toBe(false);
+  git(repo, "switch", branch);
+  expect(cli(0, ...flags, task)).toContain("Selected: claude");
+  expect(readFileSync(join(home, "calls"), "utf8").trim().split("\n")).toHaveLength(1);
+});

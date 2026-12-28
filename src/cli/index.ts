@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { parseArgs } from "node:util";
 import { z } from "zod";
 import { providerId } from "../providers/adapter.ts";
@@ -20,7 +21,7 @@ const usage = `Usage: pnpm orvia doctor
        pnpm orvia verify --fixture <baseline|reference|incomplete>
        pnpm orvia verify --run <id>
        pnpm orvia run [--verify] --fixture <reference|incomplete> "task description"
-       pnpm orvia run [--dry-run] [--verify] [--repair] --repo <path> [--provider codex|claude|gemini] [--routing rules|advisory|history] [--timeout <seconds>] "task description"
+       pnpm orvia run [--dry-run] [--verify] [--repair] --repo <path> [--provider codex|claude|gemini] [--routing rules|advisory|history] [--expect-plan <id>] [--timeout <seconds>] "task description"
        --dry-run defaults to the current repository. Live runs require --repo.`;
 
 const seconds = z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().min(1).max(300));
@@ -35,8 +36,9 @@ const runArgs = z.object({
       timeout: z.tuple([seconds]).optional(),
       verify: z.boolean().optional(),
       repair: z.tuple([z.literal(true)]).optional(),
+      "expect-plan": z.tuple([z.string().regex(/^[0-9a-f]{64}$/)]).optional(),
       "dry-run": z.boolean().optional(),
-    }).refine(values => values.repo || values["dry-run"]),
+    }).refine(values => values["dry-run"] ? !values["expect-plan"] : !!values.repo),
   ]),
 });
 
@@ -46,7 +48,7 @@ async function main() {
     options: {
       repair: { type: "boolean", multiple: true }, run: collect, verify: { type: "boolean" },
       fixture: collect, provider: collect, routing: collect, repo: collect, timeout: collect,
-      "dry-run": { type: "boolean" }, help: { type: "boolean", short: "h" },
+      "expect-plan": collect, "dry-run": { type: "boolean" }, help: { type: "boolean", short: "h" },
     },
     allowPositionals: true,
   });
@@ -103,7 +105,15 @@ async function main() {
     console.log(`Selected: ${id} (${category}, ${reason})`);
     console.log(`Context (${search}): ${JSON.stringify(paths)}`);
     console.log(`Limits: 1 agent, ${timeout}s timeout, ${repair ? "1 optional repair, 600s total" : "0 retries"}`);
+    // Re-evaluate routing on launch so a changed decision requires fresh approval.
+    const planId = createHash("sha256").update(JSON.stringify({
+      repository, task, id, access, category, reason, evidence: route.evidence, paths, timeout, verify, repair,
+    })).digest("hex");
+    if (values["expect-plan"] && values["expect-plan"][0] !== planId) {
+      throw new Error("The run plan changed. Preview the task again before launching.");
+    }
     if (values["dry-run"]) {
+      console.log("Plan ID: " + planId);
       console.log("Dry run: no agent launched, no run saved.");
       return;
     }
