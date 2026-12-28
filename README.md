@@ -17,9 +17,9 @@ For an optional local setup check, run `pnpm orvia doctor`. It reports tool vers
 
 ## Linux desktop package
 
-On x86-64 Ubuntu or Debian with `dpkg-deb` and the development dependencies installed, run `pnpm package:linux`. The build writes `dist/orvia_0.1.0~preview7_amd64.deb`. To test the extracted application in a graphical session, run `pnpm test:package dist/orvia_0.1.0~preview7_amd64.deb`. This uses temporary profiles and stand-in coding agents.
+On x86-64 Ubuntu or Debian with `dpkg-deb` and the development dependencies installed, run `pnpm package:linux`. The build writes `dist/orvia_0.1.0~preview8_amd64.deb`. To test the extracted application in a graphical session, run `pnpm test:package dist/orvia_0.1.0~preview8_amd64.deb`. This uses temporary profiles and stand-in coding agents.
 
-Install the package from the project root with `sudo apt install ./dist/orvia_0.1.0~preview7_amd64.deb`. Open **Orvia** from the applications menu or run `orvia` in a terminal. The package bundles Electron and runs the compiled Orvia CLI with its embedded Node runtime. Install and sign in to the coding CLI you want to use. GitHub browsing also requires an authenticated `gh` command. If a CLI is available only in your shell, launch Orvia from that terminal.
+Install the package from the project root with `sudo apt install ./dist/orvia_0.1.0~preview8_amd64.deb`. Open **Orvia** from the applications menu or run `orvia` in a terminal. The package bundles Electron and runs the compiled Orvia CLI with its embedded Node runtime. Install and sign in to the coding CLI you want to use. GitHub browsing also requires an authenticated `gh` command. If a CLI is available only in your shell, launch Orvia from that terminal.
 
 Use `sudo apt remove orvia` to uninstall. Local run history and patches stay under `~/.orvia`.
 
@@ -161,9 +161,9 @@ See the [provider validation report](docs/integrations.md) for observed versions
 | --- | --- | --- |
 | `codex` | `codex login status` reports a ChatGPT login. | Live-verified with routing and Docker checks. |
 | `claude` | [Claude Code account status](https://code.claude.com/docs/en/cli-reference) reports a signed-in first-party Claude account. | Fixture-tested. Live check blocked by signed-out account. |
-| `gemini` | [Antigravity usage](https://antigravity.google/docs/cli/commands/usage/) returns a successful account report. Orvia selects the first listed Gemini model excluding orchestrators and pins it for [headless execution](https://antigravity.google/docs/cli/headless/). | Fixture-tested. Live check blocked by missing `agy`. |
+| `gemini` | [Antigravity usage](https://antigravity.google/docs/cli/commands/usage/) returns a successful account report. Orvia selects the first listed Gemini model excluding orchestrators and pins it for [headless execution](https://antigravity.google/docs/cli/headless/). | Live-verified on the cart sample with `agy` 1.6.4. |
 
-The default order is Codex, Claude Code, then Gemini. All three adapters target file editing. The Gemini adapter uses `agy`, independently of the standalone Gemini CLI. Older CLI versions or unexpected login formats can leave a provider unavailable. A local quota block can exclude an account even when a CLI cannot report its balance.
+The default order is Codex, Claude Code, then Gemini. All three adapters target file editing. The Gemini adapter uses `agy`, independently of the standalone Gemini CLI. The usage and model lookups each have a 15-second timeout. For focused edits, name the target file and ask Gemini to use built-in file tools. Shell commands may need approval that headless runs cannot provide. Older CLI versions or unexpected login formats can leave a provider unavailable. A local quota block can exclude an account even when a CLI cannot report its balance.
 
 Each agent runs with a restricted environment. Orvia does not forward provider API keys. Check your account's usage and billing settings before a live run. Token counts come from each CLI's input and output fields. Caching and reasoning may be counted differently by provider.
 
