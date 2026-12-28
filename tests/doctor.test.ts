@@ -60,3 +60,26 @@ it("reports installed versions separately from access and suppresses raw banners
     rmSync(home, { recursive: true, force: true });
   }
 });
+
+it("accepts Antigravity usage and model lookups that exceed the local probe timeout", () => {
+  const home = mkdtempSync(join(tmpdir(), "orvia-agy-"));
+  try {
+    writeFileSync(join(home, "agy"), `#!${process.execPath}
+      const command = process.argv[2];
+      if (command === "--version") console.log("1.6.4");
+      else if (command === "usage" || command === "models") {
+        const output = command === "usage"
+          ? JSON.stringify({ status: "SUCCESS", response: "Gemini Models 100%" })
+          : "gemini-helium-high  Gemini Helium (High)";
+        setTimeout(() => console.log(output), 3100);
+      } else process.exit(1);
+    `, { mode: 0o700 });
+    const result = spawnSync(process.execPath, ["src/cli/index.ts", "doctor"], {
+      encoding: "utf8", env: { HOME: home, PATH: home }, timeout: 12000,
+    });
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("Antigravity account detected (gemini-helium-high)");
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+}, 15000);
