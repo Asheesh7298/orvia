@@ -34,9 +34,9 @@ function loginEnv(executable: string) {
   return env;
 }
 
-export function probe(executable: string, args: string[]) {
+export function probe(executable: string, args: string[], timeout = 3000) {
   const result = spawnSync(executable, args, {
-    env: loginEnv(executable), encoding: "utf8", timeout: 3000, killSignal: "SIGKILL",
+    env: loginEnv(executable), encoding: "utf8", timeout, killSignal: "SIGKILL",
     maxBuffer: 128 * 1024, stdio: ["ignore", "pipe", "pipe"],
   });
   return {
