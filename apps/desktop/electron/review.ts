@@ -3,7 +3,8 @@ import { closeSync, constants, fstatSync, openSync, readSync, realpathSync } fro
 import { parentPort, workerData } from "node:worker_threads";
 import { createHash } from "node:crypto";
 import { withSlot } from "../../../src/storage/active.ts";
-import { targetsSampleCart } from "../../../src/verify/cart.ts";
+import { changeCheckout } from "../../../src/runner/apply.ts";
+import { requireCart, targetsSampleCart } from "../../../src/verify/cart.ts";
 import { checkSaved } from "../../../src/cli/verify.ts";
 import { history } from "../../../src/storage/database.ts";
 import { getRun, verificationInput } from "../../../src/storage/runs.ts";
@@ -64,10 +65,15 @@ function review(id: string): RunReview {
   const { target } = metadata;
   const digest = !patch.truncated ? createHash("sha256")
     .update(JSON.stringify([id, run.number, metadata.source, target, patch.diff])).digest("hex") : null;
-  return { ...metadata, ...patch, attempt: run.number, target, digest };
+  const applied = history(db => db.prepare("SELECT digest FROM applied_patches WHERE run_id = ?").get(id));
+  const latest = metadata.reports[0];
+  const eligible = latest?.match === "current" && latest.verdict === "passed";
+  const change = !metadata.source || !digest ? null : applied?.digest === digest ? "rollback" :
+    !applied && eligible ? "apply" : null;
+  return { ...metadata, ...patch, attempt: run.number, target, digest, change };
 }
 
-const { id, digest } = workerData;
+const { id, digest, action } = workerData;
 if (digest) {
   await withSlot(async () => {
     const run = getRun(id);
@@ -75,6 +81,23 @@ if (digest) {
     const approved = review(id);
     if (!approved.target || approved.digest !== digest || approved.attempt !== run.number) {
       throw new Error("Reload the patch before verification.");
+    }
+    if (action) {
+      if (action !== approved.change || !approved.source) throw new Error("Review this patch again.");
+      const source = approved.source;
+      if (approved.target === "cart") requireCart(source.repository, source.base);
+      if (action === "apply") {
+        const tree = changeCheckout(source, approved.diff);
+        history(db => db.prepare("INSERT INTO applied_patches (run_id, digest, staged_tree) VALUES (?, ?, ?)")
+          .run(id, digest, tree));
+      } else {
+        const receipt = history(db => db.prepare("SELECT staged_tree FROM applied_patches WHERE run_id = ? AND digest = ?")
+          .get(id, digest));
+        if (!receipt) throw new Error("No matching staged patch.");
+        changeCheckout(source, approved.diff, String(receipt.staged_tree));
+        history(db => db.prepare("DELETE FROM applied_patches WHERE run_id = ? AND digest = ?").run(id, digest));
+      }
+      return;
     }
     await checkSaved(run, false, Infinity, () => {
       const current = review(id);
