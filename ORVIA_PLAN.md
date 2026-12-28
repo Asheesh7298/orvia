@@ -158,6 +158,12 @@ Open a captured sample cart diff and choose **Verify cart patch**. The worker ch
 
 **Acceptance check** — With the Node image available on Linux, run `pnpm test:repository` for passing tests, failed tests, type errors and rejected script changes. Run `ORVIA_TEST_REPOSITORY=1 pnpm test:desktop` to check retry after Docker is unavailable, recorded commit selection and saved results.
 
+### Desktop verification history
+
+**Implemented** — Review the ten most recent reports for the captured attempt, with check details, duration and a comparison to the displayed patch. Store a digest of the verification inputs with each new report in the same SQLite transaction. Keep legacy reports readable when no digest is available.
+
+**Acceptance check** — Run `ORVIA_TEST_REPOSITORY=1 pnpm test:desktop`. Verify a patch, edit the saved diff, reload and confirm the previous verdict is marked as historical. Verify again and expand earlier checks to compare results without launching another agent.
+
 ## Execution flow
 
 ```mermaid
