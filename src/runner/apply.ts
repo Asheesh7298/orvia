@@ -5,8 +5,8 @@ import { git } from "./checkout.ts";
 
 type Source = { repository: string; branch: string; base: string };
 
-// An expected index tree means we are undoing a previously staged patch.
-export function changeCheckout(source: Source, diff: string, expectedTree?: string) {
+// Publication and rollback both require the exact tree staged by Orvia.
+export function checkCheckout(source: Source, expectedTree?: string) {
   const { repository: repo, branch, base } = source;
   if (realpathSync(repo) !== repo || git(repo, "rev-parse", "--show-toplevel") !== repo + "\n" ||
       git(repo, "branch", "--show-current").trim() !== branch ||
@@ -27,7 +27,11 @@ export function changeCheckout(source: Source, diff: string, expectedTree?: stri
   } else if (status) {
     throw new Error("The checkout must be clean.");
   }
+}
 
+export function changeCheckout(source: Source, diff: string, expectedTree?: string) {
+  checkCheckout(source, expectedTree);
+  const repo = source.repository;
   // Use the approved bytes for both operations, never a mutable history path.
   const dir = mkdtempSync(join(tmpdir(), "orvia-apply-"));
   try {

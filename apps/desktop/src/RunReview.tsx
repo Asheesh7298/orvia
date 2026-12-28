@@ -58,7 +58,9 @@ function ReviewContents({ id, onVerified }: ReviewProps) {
   const [exporting, setExporting] = useState(false);
   const [notice, setNotice] = useState("");
   const [changing, setChanging] = useState(false);
-  const busy = checking || exporting || changing;
+  const [title, setTitle] = useState("");
+  const [publishing, setPublishing] = useState(false);
+  const busy = checking || exporting || changing || publishing;
   const [error, setError] = useState("");
   const [review, setReview] = useState<RunReview>();
   const [failed, setFailed] = useState(false);
@@ -72,6 +74,22 @@ function ReviewContents({ id, onVerified }: ReviewProps) {
     });
     return () => { current = false; };
   }, [id, revision]);
+
+  async function publish() {
+    if (!review?.digest || busy || !title.trim()) return;
+    setPublishing(true);
+    setError("");
+    setNotice("");
+    try {
+      const result = await window.orvia!.publishPatch(id, review.digest, title.trim());
+      if (!result) setNotice("Publication cancelled.");
+      else setReview(result);
+    } catch {
+      setError("Couldn’t confirm publication. Check Git identity, gh login, origin, base branch and staged files. Check GitHub before retrying.");
+    } finally {
+      setPublishing(false);
+    }
+  }
 
   async function changePatch() {
     if (!review?.digest || !review.change || busy) return;
@@ -152,6 +170,25 @@ function ReviewContents({ id, onVerified }: ReviewProps) {
       {review.change === "apply" ? "Apply requires a clean checkout" : "Rollback requires the original staged changes"}
       {" · "}{review.source.repository} · {review.source.branch || "Detached HEAD"} · {review.source.base.slice(0, 12)}
     </p>}
+    {review?.publication ? <div className="rounded-lg border p-3 break-all">
+      <strong>{review.publication.number ? "Draft PR created" : "Branch pushed · PR unconfirmed"}</strong>
+      <p className="text-sm select-text">{review.publication.number
+        ? "https://github.com/" + review.publication.repository + "/pull/" + review.publication.number
+        : "Check " + review.publication.repository + " on GitHub for " + review.publication.branch + " before opening a PR manually."}</p>
+      <p className="muted text-sm">Local rollback leaves the remote branch and PR unchanged.</p>
+    </div> : review?.change === "rollback" && review.source?.branch &&
+      review.reports[0]?.match === "current" && review.reports[0].verdict === "passed" &&
+      <div className="rounded-lg border p-3 grid gap-2">
+        <strong>Create a draft pull request</strong>
+        <p className="muted text-sm">Review the GitHub destination and sign-off before pushing to a new branch.</p>
+        <div className="flex flex-wrap gap-2">
+          <input className="field flex-1 min-w-0" aria-label="Commit and PR title" maxLength={120}
+            value={title} disabled={busy} placeholder="Commit and PR title" onChange={event => setTitle(event.target.value)}/>
+          <button className="secondary" disabled={busy || !title.trim()} onClick={publish}>
+            {publishing ? "Checking GitHub…" : "Review publication"}
+          </button>
+        </div>
+      </div>}
     {notice && <p role="status" className="text-sm">{notice}</p>}
     {review?.target && <p className="muted text-sm" role="status">
       {review.target === "repository" ? (checking ? "Checking the saved patch in Docker…" :

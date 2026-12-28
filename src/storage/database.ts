@@ -39,6 +39,13 @@ export function history<T>(action: (db: DatabaseSync) => T) {
       digest TEXT NOT NULL,
       staged_tree TEXT NOT NULL
     ) STRICT`);
+    db.exec(`CREATE TABLE IF NOT EXISTS published_patches (
+      run_id TEXT PRIMARY KEY REFERENCES runs(id),
+      repository TEXT NOT NULL,
+      branch TEXT NOT NULL,
+      commit_sha TEXT NOT NULL,
+      pull_number INTEGER
+    ) STRICT`);
     const result = action(db);
     db.exec("COMMIT");
     return result;

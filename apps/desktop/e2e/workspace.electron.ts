@@ -31,7 +31,7 @@ test("limits the renderer to validated workspace requests", async ({ desktop }) 
   const page = await desktop.firstWindow();
   await expect(page.getByRole("heading", { name: "Active tasks" })).toBeVisible();
   expect(await page.evaluate(() => Object.keys(window.orvia!).sort())).toEqual([
-    "account", "cancelRun", "changePatch", "checkProviders", "chooseFolder", "exportPatch", "github", "launchTask", "onSignedOut", "recentRuns", "reviewRun", "verifyPatch",
+    "account", "cancelRun", "changePatch", "checkProviders", "chooseFolder", "exportPatch", "github", "launchTask", "onSignedOut", "publishPatch", "recentRuns", "reviewRun", "verifyPatch",
   ]);
   await expect(page.evaluate(() => window.orvia!.account({
     action: "social", provider: "file:///tmp" as "github",
@@ -422,4 +422,71 @@ test("exports only the reviewed patch to a new file outside the source", async (
   await expect(review).toContainText("File already exists");
   expect(readFileSync(output, "utf8")).toBe("existing file");
   expect(git(repo, "status", "--porcelain")).toBe("");
+});
+
+test("publishes only after native approval and keeps the local staged tree", async ({ desktop }, info) => {
+  test.skip(process.env.ORVIA_TEST_REPOSITORY !== "1", "Requires the Node Docker image");
+  test.setTimeout(90000);
+  const { sampleRepo, git } = await import("../../../tests/repository");
+  const { publishingFixture } = await import("../../../tests/publishing");
+  const home = info.outputPath();
+  const repo = sampleRepo(home);
+  writeFileSync(join(repo, "package.json"), JSON.stringify({ scripts: { test: "node check.mjs" } }));
+  writeFileSync(join(repo, "check.mjs"), 'import { readFileSync } from "node:fs";\n' +
+    'if (readFileSync("value.txt", "utf8").trim() !== "updated") process.exit(1);');
+  git(repo, "add", ".");
+  git(repo, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qsm", "test: add script");
+  const remote = publishingFixture(home, repo);
+  symlinkSync(process.execPath, info.outputPath("node"));
+  symlinkSync("/usr/bin/docker", info.outputPath("docker"));
+  symlinkSync(resolve("tests/helpers/fake-codex.ts"), info.outputPath("codex"));
+  writeFileSync(info.outputPath("scenario"), "ok");
+  const branch = git(repo, "branch", "--show-current").trim();
+  const base = git(repo, "rev-parse", "HEAD").trim();
+  execFileSync(process.execPath, ["src/cli/index.ts", "run", "--provider", "codex", "--repo", repo, "Update value"],
+    { env: { HOME: home, PATH: home } });
+  const page = await desktop.firstWindow();
+  await page.getByRole("link", { name: "Runs", exact: true }).click();
+  await page.getByRole("button", { name: "Review patch" }).click();
+  const review = page.getByRole("region", { name: "Saved patch" });
+  const button = (name: string) => review.getByRole("button", { name });
+  await button("Verify repository").click();
+  await expect(review).toContainText("test · passed", { timeout: 15000 });
+  const title = "fix: persist updated value";
+  await desktop.evaluate(({ dialog }, title) => {
+    let count = 0;
+    dialog.showMessageBox = async (first, second?: Electron.MessageBoxOptions) => {
+      const options = second ?? ("message" in first ? first : undefined);
+      if (options?.defaultId !== 0) throw new Error("Expected cancellation by default");
+      if (options.message.includes("Publish")) {
+        if (!options.message.includes("example/project (private)") ||
+          ![title, "@fixture", "Signed-off-by: Fixture <fixture@example.invalid>"].every(s => options.detail?.includes(s))) {
+          throw new Error("Missing publication details");
+        }
+        if (!count++) return { response: 0, checkboxChecked: false };
+      }
+      return { response: 1, checkboxChecked: false };
+    };
+  }, title);
+  await expect(button("Review publication")).toHaveCount(0);
+  await button("Apply verified patch").click();
+  await review.getByLabel("Commit and PR title").fill(title);
+  const tree = git(repo, "write-tree");
+  const publish = button("Review publication");
+  await publish.click();
+  await expect(review).toContainText("Publication cancelled", { timeout: 15000 });
+  expect(git(remote, "branch", "--list", "orvia/*")).toBe("");
+  expect(existsSync(join(home, "request.json"))).toBe(false);
+  await publish.click();
+  await expect(review).toContainText("https://github.com/example/project/pull/42", { timeout: 20000 });
+  const request = JSON.parse(readFileSync(join(home, "request.json"), "utf8"));
+  expect(request).toEqual({ title, base: branch, head: expect.stringMatching(/^orvia\//), draft: true });
+  expect(git(remote, "rev-parse", request.head + "^{tree}")).toBe(tree);
+  expect(git(remote, "rev-parse", request.head + "^").trim()).toBe(base);
+  expect(git(remote, "log", "-1", "--format=%B", request.head)).toContain("Signed-off-by: Fixture <fixture@example.invalid>");
+  expect(git(repo, "write-tree")).toBe(tree);
+  expect(git(repo, "rev-parse", "HEAD").trim()).toBe(base);
+  await button("Reload patch").click();
+  await expect(review).toContainText("Draft PR created");
+  await expect(publish).toHaveCount(0);
 });

@@ -4,6 +4,7 @@ import type { DesktopBridge } from "../bridge.ts";
 const { contextBridge, ipcRenderer }: typeof import("electron") = require("electron");
 
 const bridge: DesktopBridge = {
+  publishPatch: (id, digest, title) => ipcRenderer.invoke("orvia:publishPatch", id, digest, title),
   changePatch: (id, digest, action) => ipcRenderer.invoke("orvia:changePatch", id, digest, action),
   exportPatch: (id, digest) => ipcRenderer.invoke("orvia:exportPatch", id, digest),
   verifyPatch: (id, digest) => ipcRenderer.invoke("orvia:verifyPatch", id, digest),
