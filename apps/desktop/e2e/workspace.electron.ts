@@ -223,7 +223,10 @@ test("previews a repository task and only launches after confirmation", async ({
     await expect(review).toContainText("Repository details unavailable");
     await expect(review).toContainText("Cart test · failed");
     await expect(review).toContainText("Item returned");
-    await expect(review).not.toContainText("Old check");
+    await expect(review).toContainText("Couldn’t match the last report");
+    await expect(review.getByText("Old check · passed")).toBeHidden();
+    await review.getByText(/Earlier checks/).click();
+    await expect(review.getByText("Old check · passed")).toBeVisible();
 
     const original = readFileSync(patch!);
     const reload = review.getByRole("button", { name: "Reload patch" });
@@ -313,6 +316,22 @@ test("verifies a saved Node patch against its recorded commit", async ({ desktop
     await review.getByRole("button", { name: "Reload patch" }).click();
     await expect(review).toContainText("Latest verification · passed");
   }
+  const result = process.env.ORVIA_TEST_REPOSITORY === "1" ? "passed" : "unavailable";
+  const [run] = await page.evaluate(async () => (await window.orvia!.recentRuns()).runs);
+  const patch = run!.patch!;
+  const saved = readFileSync(patch, "utf8");
+  expect(saved).toContain("+updated");
+  writeFileSync(patch, saved.replace("+updated", "+different"));
+  const reload = review.getByRole("button", { name: "Reload patch" });
+  await reload.click();
+  await expect(review).toContainText("Patch or source changed");
+  await expect(review).toContainText("Previous result · " + result);
+  await expect(review).not.toContainText("Latest verification · passed");
+  await verify.click();
+  await expect(review).toContainText("Latest verification · " +
+    (process.env.ORVIA_TEST_REPOSITORY === "1" ? "failed" : "unavailable"));
+  await review.getByText(/Earlier checks/).click();
+  await expect(review).toContainText("Different patch or source");
   expect(git(repo, "status", "--porcelain")).toBe("");
   expect(readFileSync(join(repo, "value.txt"), "utf8")).toBe("old\n");
   expect(readFileSync(info.outputPath("calls"), "utf8").trim().split("\n")).toHaveLength(1);
