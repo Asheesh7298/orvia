@@ -182,6 +182,12 @@ Open a captured sample cart diff and choose **Verify cart patch**. The worker ch
 
 **Acceptance check** — Run `ORVIA_TEST_REPOSITORY=1 pnpm test:desktop`. The publishing test uses a temporary bare Git remote and a stand-in GitHub CLI. Check cancellation, commit parent and tree, sign-off, draft request and saved result after reload.
 
+### Desktop automatic routing
+
+**Implemented** — In **New task → Run on repository**, choose **Auto** to use the CLI router. Manual selection stays the default. Electron keeps the dry-run plan ID in the main process and passes it back on confirmation. The CLI checks the new decision against that ID before invoking a provider.
+
+**Acceptance check** — Run `pnpm test:desktop`. Change the eligible provider order during confirmation. Approval of the previous choice and cancellation of a new preview must each launch zero agents. Confirming an unchanged preview must launch exactly one agent and leave the source clean.
+
 ## Execution flow
 
 ```mermaid
