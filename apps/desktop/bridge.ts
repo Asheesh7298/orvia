@@ -1,3 +1,4 @@
+import type { UsageGroup } from "../../src/storage/usage.ts";
 import { z } from "zod";
 import type { GitHubRequest, GitHubResult } from "./github.ts";
 
@@ -60,6 +61,7 @@ export interface DesktopBridge {
   exportPatch(id: string, digest: string): Promise<ExportResult>;
   verifyPatch(id: string, digest: string): Promise<RunReview>;
   reviewRun(id: string): Promise<RunReview>;
+  usage(): Promise<UsageGroup[]>;
   recentRuns(): Promise<{ runs: RunSummary[]; cancellable: string | null }>;
   cancelRun(id: string): Promise<boolean>;
   launchTask(request: { task: string; provider: keyof ProviderReport | "auto" }): Promise<string>;

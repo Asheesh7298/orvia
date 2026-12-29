@@ -1,3 +1,5 @@
+import { TokenBars } from "./TokenBars";
+import { LocalAnalytics } from "./LocalAnalytics";
 import { useEffect, useState } from "react";
 import { ArrowRight, Check, CheckCheck, Circle, GitPullRequest, MessageSquare, Moon, RefreshCw, Sun } from "lucide-react";
 import type { Profile } from "../bridge";
@@ -47,6 +49,10 @@ export function InboxPage() {
 }
 
 export function Analytics() {
+  return window.orvia ? <LocalAnalytics/> : <SampleAnalytics/>;
+}
+
+function SampleAnalytics() {
   const { work, projects } = useSession();
   const [project, setProject] = useState("");
   const tasks = work.filter(w => !w.issue && !w.pr && (!project || w.project === project));
@@ -71,15 +77,11 @@ export function Analytics() {
     </div>
     <section className="info-box mt-6">
       <h2>Token usage by agent</h2>
-      {agents.map((agent, i) => {
+      <TokenBars total={total} values={agents.map(agent => {
         const group = tasks.filter(t => t.agent === agent && t.tokens != null);
         const sum = group.reduce((n, t) => n + t.tokens!, 0);
-        return <div key={agent} className="bars">
-          <span className="flex items-center gap-2"><AgentIcon name={agent}/>{agent}</span>
-          <div><span className={["orange", "purple", "blue"][i]} style={{ width: total ? sum / total * 100 + "%" : 0 }}/></div>
-          <span>{group.length ? sum.toLocaleString() : "—"}</span>
-        </div>;
-      })}
+        return { agent, tokens: group.length ? sum : null };
+      })}/>
       <p className="muted text-sm">Sample data · {unreported} of {tasks.length} tasks have no token report. Spend is unknown.</p>
     </section>
   </>;
