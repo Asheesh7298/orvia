@@ -31,7 +31,7 @@ test("limits the renderer to validated workspace requests", async ({ desktop }) 
   const page = await desktop.firstWindow();
   await expect(page.getByRole("heading", { name: "Active tasks" })).toBeVisible();
   expect(await page.evaluate(() => Object.keys(window.orvia!).sort())).toEqual([
-    "account", "cancelRun", "changePatch", "checkProviders", "chooseFolder", "exportPatch", "github", "launchTask", "onSignedOut", "publishPatch", "recentRuns", "reviewRun", "usage", "verifyPatch",
+    "account", "cancelRun", "changePatch", "checkProviders", "checkSetup", "chooseFolder", "exportPatch", "github", "launchTask", "onSignedOut", "publishPatch", "recentRepositories", "recentRuns", "reviewRun", "usage", "verifyPatch",
   ]);
   await expect(page.evaluate(() => window.orvia!.account({
     action: "social", provider: "file:///tmp" as "github",
@@ -644,4 +644,70 @@ test("analytics can retry after a local history read error", async ({ desktop },
   await page.getByRole("button", { name: "Refresh", exact: true }).click();
   await expect(page.getByText(/No live attempts yet/)).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("checks local setup and reopens a recent repository through native approval", async ({ desktop }, info) => {
+  const { cartRepo, git } = await import("../../../tests/repository");
+  const repo = cartRepo(info.outputPath());
+  symlinkSync(process.execPath, info.outputPath("node"));
+  writeFileSync(info.outputPath("scenario"), "patch");
+  const page = await desktop.firstWindow();
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const setup = page.getByRole("region", { name: "Local setup" });
+  const prompts = await desktop.evaluateHandle(({ dialog }, path) => {
+    const seen = { picker: 0, plans: [] as string[] };
+    dialog.showOpenDialog = async () => {
+      seen.picker++;
+      return { canceled: false, filePaths: [path] };
+    };
+    dialog.showMessageBox = async (first, second?: Electron.MessageBoxOptions) => {
+      seen.plans.push(second?.detail ?? ("detail" in first ? first.detail ?? "" : ""));
+      return { response: seen.plans.length === 1 ? 1 : 0, checkboxChecked: false };
+    };
+    return seen;
+  }, repo);
+
+  await button("New task").click();
+  await expect(button("Check setup")).toHaveCount(0);
+  await page.getByLabel("Task mode").selectOption("live");
+  await button("Claude").click();
+  await button("Check setup").click();
+  await expect(setup).toContainText("Install Git, then reopen Orvia.");
+  await expect(setup).toContainText("Install Docker");
+  await expect(setup).toContainText("claude auth login");
+  expect(existsSync(info.outputPath("calls"))).toBe(false);
+
+  symlinkSync("/usr/bin/git", info.outputPath("git"));
+  writeFileSync(info.outputPath("docker"), '#!/bin/sh\n[ "$1" = "--version" ] && echo "Docker version 29.1.0"\n', { mode: 0o755 });
+  await button("Codex").click();
+  await button("Check setup").click();
+  await expect(setup).toContainText("Git · Ready");
+  await expect(setup).toContainText("Start Docker");
+  await expect(setup).toContainText("ChatGPT login detected");
+  expect(existsSync(info.outputPath("calls"))).toBe(false);
+
+  await page.getByLabel("Task title").fill("Update cart storage");
+  await button("Choose repository").click();
+  await expect(page.getByRole("status")).toContainText("Verification: not run", { timeout: 15000 });
+  await page.reload();
+  await button("New task").click();
+  await page.getByLabel("Task mode").selectOption("live");
+  await page.getByLabel("Task title").fill("Update cart storage again");
+  const recent = page.getByLabel("Recent repository");
+  await expect(recent.locator("option")).toHaveCount(2);
+  await recent.selectOption({ label: repo });
+
+  writeFileSync(info.outputPath("sample repo", "untracked.txt"), "local work");
+  await button("Review task plan").click();
+  await expect(page.getByRole("status")).toContainText("The source must be clean");
+  unlinkSync(info.outputPath("sample repo", "untracked.txt"));
+
+  await button("Review task plan").click();
+  await expect(page.getByRole("status")).toContainText("Run canceled.");
+  const seen = await prompts.jsonValue();
+  expect(seen.picker).toBe(1);
+  expect(seen.plans).toHaveLength(2);
+  expect(seen.plans[1]).toContain(repo);
+  expect(readFileSync(info.outputPath("calls"), "utf8").trim().split("\n")).toHaveLength(1);
+  expect(git(repo, "status", "--porcelain")).toBe("");
 });
