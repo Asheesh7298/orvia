@@ -188,6 +188,12 @@ Open a captured sample cart diff and choose **Verify cart patch**. The worker ch
 
 **Acceptance check** — Run `pnpm test:desktop`. Change the eligible provider order during confirmation. Approval of the previous choice and cancellation of a new preview must each launch zero agents. Confirming an unchanged preview must launch exactly one agent and leave the source clean.
 
+### Desktop usage analytics
+
+**Implemented** — [Analytics](README.md#desktop-usage-analytics) reads live usage for the local user through a dedicated worker. The CLI and desktop share one SQLite query. The renderer receives aggregate rows by agent and task type. The browser preview keeps its sample chart.
+
+**Acceptance check** — Run `pnpm test:desktop`. Verify totals beyond the latest 20 runs, a repair, a simulated run, missing and zero token counts, filtering, and recovery from a failed history read.
+
 ## Execution flow
 
 ```mermaid

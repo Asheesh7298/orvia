@@ -8,7 +8,7 @@ if (process.platform !== "linux" || process.arch !== "x64") {
   throw new Error("Build the amd64 package on x86-64 Linux.");
 }
 
-const version = "0.1.0~preview11";
+const version = "0.1.0~preview12";
 const output = resolve("dist", "orvia_" + version + "_amd64.deb");
 const root = mkdtempSync(join(tmpdir(), "orvia-deb-"));
 const runtime = join(root, "opt/orvia");

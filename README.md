@@ -17,9 +17,9 @@ For an optional local setup check, run `pnpm orvia doctor`. It reports tool vers
 
 ## Linux desktop package
 
-On x86-64 Ubuntu or Debian with `dpkg-deb` and the development dependencies installed, run `pnpm package:linux`. The build writes `dist/orvia_0.1.0~preview11_amd64.deb`. To test the extracted application in a graphical session, run `pnpm test:package dist/orvia_0.1.0~preview11_amd64.deb`. This uses temporary profiles and stand-in coding agents.
+On x86-64 Ubuntu or Debian with `dpkg-deb` and the development dependencies installed, run `pnpm package:linux`. The build writes `dist/orvia_0.1.0~preview12_amd64.deb`. To test the extracted application in a graphical session, run `pnpm test:package dist/orvia_0.1.0~preview12_amd64.deb`. This uses temporary profiles and stand-in coding agents.
 
-Install the package from the project root with `sudo apt install ./dist/orvia_0.1.0~preview11_amd64.deb`. Open **Orvia** from the applications menu or run `orvia` in a terminal. The package bundles Electron and runs the compiled Orvia CLI with its embedded Node runtime. Install and sign in to the coding CLI you want to use. GitHub browsing also requires an authenticated `gh` command. If a CLI is available only in your shell, launch Orvia from that terminal.
+Install the package from the project root with `sudo apt install ./dist/orvia_0.1.0~preview12_amd64.deb`. Open **Orvia** from the applications menu or run `orvia` in a terminal. The package bundles Electron and runs the compiled Orvia CLI with its embedded Node runtime. Install and sign in to the coding CLI you want to use. GitHub browsing also requires an authenticated `gh` command. If a CLI is available only in your shell, launch Orvia from that terminal.
 
 Use `sudo apt remove orvia` to uninstall. Local run history and patches stay under `~/.orvia`.
 
@@ -41,7 +41,7 @@ Social sign-in opens the system browser. The app listens on the loopback address
 
 Sign in to GitHub CLI with `gh auth login --hostname github.com`. Start `pnpm desktop` and choose **Settings → Connections → Connect GitHub**, or connect during onboarding. Orvia lists repositories accessible to the active CLI account, including private and organization repositories. Search loaded names or load the next 100. Select a repository by its full owner and name.
 
-Open **GitHub** in the desktop sidebar to see the selected repository. Switch between **Pull requests** and **Issues**, filter for open work and load older results in pages of 30. Click a title or **View diff** to open GitHub in your browser. The workspace’s other pages still use sample records.
+Open **GitHub** in the desktop sidebar to see the selected repository. Switch between **Pull requests** and **Issues**, filter for open work and load older results in pages of 30. Click a title or **View diff** to open GitHub in your browser. The separate project board still uses sample records.
 
 If **Load more** fails, click **Retry** beside the error. Orvia keeps the visible rows and retries the same page with the current repository, tab and filter. **Refresh** starts again from the first page.
 
@@ -83,6 +83,12 @@ In Electron, open **Runs → Review patch**. Read the complete diff and the proj
 
 For an unchanged staged patch, choose **Roll back patch** in the same review and confirm. Orvia checks the recorded Git tree and reverses that patch only. After edits, unstaging, a commit, a branch change or a change to the saved patch, use Git to inspect the checkout. Avoid concurrent Git operations. Git and Orvia history are stored separately, so if interrupted, check `git status` and `git diff --cached` before retrying.
 
+### Desktop usage analytics
+
+Open **Analytics** in Electron to see all live CLI and desktop attempts recorded for the current operating-system user across repositories. The view uses the same local history as `pnpm orvia usage`. Orvia sign-in does not separate this history. Simulated runs are excluded. Select a task type to narrow the report or use **Refresh** after a run finishes.
+
+Each run counts once toward the verified fraction. A repair adds another attempt and contributes its own time and reported tokens. The chart marks partial totals with an asterisk and missing reports with a dash. The table separates input and output counts, including reported zeros. These totals cannot tell you what you were billed or how much subscription quota remains.
+
 ### Publish a draft pull request
 
 In **Runs → Review patch**, verify and apply the patch first. With the verified changes still staged, enter a commit and PR title and select **Review publication**. Confirm the destination, visibility, active GitHub CLI account, base, staged tree and DCO sign-off in the native dialog. Cancel leaves the patch staged. Only confirm if you can sign off on the contribution and intend to publish the changes and commit email.
@@ -107,7 +113,7 @@ Orvia applies the patch to a temporary copy of the recorded commit. Each script 
 
 ### Workspace shortcuts
 
-Press **Ctrl K** (or **⌘ K**) to search across projects, tasks, branches, issues and PRs. Press **N** for a new task or **?** for shortcuts. Settings includes a light theme and a reset for the sample workspace. Inbox and Analytics reflect the sample records. Agents lets you pick a default for new tasks.
+Press **Ctrl K** (or **⌘ K**) to search across projects, tasks, branches, issues and PRs. Press **N** for a new task or **?** for shortcuts. Settings includes a light theme and a reset for the sample workspace. Inbox and browser-preview Analytics reflect the sample records. Agents lets you pick a default for new tasks.
 
 To test the production UI, install Chromium once with `pnpm exec playwright install chromium` and run `pnpm test:ui`. This starts a local preview on port 4198 for the browser tests.
 
