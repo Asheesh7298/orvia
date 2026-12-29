@@ -31,9 +31,14 @@
 .bars > div { flex: 1; height: 11px; background: var(--line); border-radius: 4px; }
 .bars > div > span { display: block; background: currentColor; height: 100%; border-radius: inherit; }
 .bars > span { width: 86px; }
-.bars > span:last-child { text-align: right; font-family: var(--mono); }
+.bars > span:last-child { width: auto; min-width: 86px; text-align: right; font-family: var(--mono); }
 @media (max-width: 600px) {
   .notification .project-label, .preferences [role=img] { display: none; }
   .preferences > * { padding: 16px; gap: 9px; }
-  .bars > span:last-child { width: 58px; }
+  .bars > span:last-child { min-width: 58px; }
 }
+.usage-table { width: 100%; margin-top: 12px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.usage-table :is(th, td) { padding: 14px 10px; white-space: nowrap; text-align: right; border-bottom: 1px solid var(--line); }
+.usage-table :is(th, td):nth-child(-n+2) { text-align: left; }
+.usage-table th { font-weight: 500; }
+.usage-table thead { font-size: 13px; color: var(--muted); }
