@@ -490,3 +490,58 @@ test("publishes only after native approval and keeps the local staged tree", asy
   await expect(review).toContainText("Draft PR created");
   await expect(publish).toHaveCount(0);
 });
+
+test("Auto requires a new preview if the selected provider changes during approval", async ({ desktop }, info) => {
+  const { cartRepo, git } = await import("../../../tests/repository");
+  const repo = cartRepo(info.outputPath());
+  symlinkSync(process.execPath, info.outputPath("node"));
+  symlinkSync("/usr/bin/git", info.outputPath("git"));
+  symlinkSync(resolve("tests/helpers/fake-provider.ts"), info.outputPath("claude"));
+  writeFileSync(info.outputPath("scenario"), "patch");
+  const prompt = await desktop.evaluateHandle(({ dialog }, folder) => {
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [folder] });
+    const state = { detail: "", answer: (_response: number) => {} };
+    dialog.showMessageBox = async (first, second?: Electron.MessageBoxOptions) => {
+      state.detail = second?.detail ?? ("detail" in first ? first.detail ?? "" : "");
+      return new Promise(resolve => {
+        state.answer = response => {
+          state.detail = "";
+          resolve({ response, checkboxChecked: false });
+        };
+      });
+    };
+    return state;
+  }, repo);
+  const page = await desktop.firstWindow();
+  await page.getByRole("button", { name: "New task", exact: true }).click();
+  const auto = page.getByRole("button", { name: "Auto", exact: true });
+  await expect(auto).toHaveCount(0);
+  await page.getByLabel("Task mode").selectOption("live");
+  await expect(auto).toHaveAttribute("aria-pressed", "false");
+  await auto.click();
+  await expect(auto).toHaveAttribute("aria-pressed", "true");
+  await page.getByLabel("Task title").fill("Update cart storage");
+  const choose = page.getByRole("button", { name: "Choose repository" });
+  const status = page.getByRole("status");
+  const detail = () => prompt.evaluate(state => state.detail);
+  await choose.click();
+  await expect.poll(detail).toContain("Selected: codex (logic, first eligible in configured order)");
+  expect(await detail()).not.toContain("Plan ID:");
+  writeFileSync(info.outputPath(".orvia/config.json"), JSON.stringify({ order: ["claude", "codex"] }));
+  await prompt.evaluate(state => state.answer(1));
+  await expect(status).toContainText("run plan changed");
+  expect(existsSync(info.outputPath("calls"))).toBe(false);
+
+  await choose.click();
+  await expect.poll(detail).toContain("Selected: claude");
+  await prompt.evaluate(state => state.answer(0));
+  await expect(status).toContainText("Run canceled.");
+  expect(existsSync(info.outputPath("calls"))).toBe(false);
+
+  await choose.click();
+  await expect.poll(detail).toContain("Selected: claude");
+  await prompt.evaluate(state => state.answer(1));
+  await expect(status).toContainText("Provider: claude", { timeout: 15000 });
+  expect(readFileSync(info.outputPath("calls"), "utf8").trim().split("\n")).toHaveLength(1);
+  expect(git(repo, "status", "--porcelain")).toBe("");
+});

@@ -1,6 +1,6 @@
 import { ResetWorkspace, SearchPanel, Shortcuts } from "./Commands";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Check, FolderOpen, X } from "lucide-react";
+import { ArrowRight, Shuffle, Check, FolderOpen, X } from "lucide-react";
 import type { Folder } from "../bridge";
 import { agents, type Agent, type Work } from "./data";
 import { providerIds } from "./Connections";
@@ -75,6 +75,7 @@ function NewTask({ project }: { project: string }) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [agent, setAgent] = useState<Agent>(defaultAgent);
+  const [automatic, setAutomatic] = useState(false);
   const [live, setLive] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState("");
@@ -86,7 +87,7 @@ function NewTask({ project }: { project: string }) {
       setResult("");
       try {
         const task = [title.trim(), description.trim()].filter(Boolean).join("\n\n");
-        setResult(await window.orvia.launchTask({ task, provider: providerIds[agent] }));
+        setResult(await window.orvia.launchTask({ task, provider: automatic ? "auto" : providerIds[agent] }));
       } catch (error) {
         setResult(error instanceof Error ? error.message : "Could not launch this task.");
       } finally {
@@ -103,7 +104,7 @@ function NewTask({ project }: { project: string }) {
     location.hash = itemUrl(task);
   }}>
     {window.orvia && <label>Task mode<select disabled={busy} value={live ? "live" : "sample"}
-      onChange={e => { setLive(e.target.value === "live"); setResult(""); }}>
+      onChange={e => { setLive(e.target.value === "live"); setAutomatic(false); setResult(""); }}>
       <option value="sample">Sample preview</option><option value="live">Run on repository</option>
     </select></label>}
     <label>Task title<input disabled={busy} maxLength={96} required placeholder="What do you want to build?" value={title} onChange={e => setTitle(e.target.value)}/></label>
@@ -114,10 +115,15 @@ function NewTask({ project }: { project: string }) {
     {!live && <label>Project<select value={id} onChange={e => setId(e.target.value)}>
       {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
     </select></label>}
-    <fieldset disabled={busy}><legend>Agent</legend><div className="flex gap-2 flex-wrap mt-2">{agents.map(a =>
-      <button key={a} type="button" className="secondary" onClick={() => setAgent(a)} aria-pressed={a === agent}>
-        <AgentIcon name={a}/>{a}
-      </button>)}</div></fieldset>
+    <fieldset disabled={busy}><legend>Agent</legend><div className="flex gap-2 flex-wrap mt-2">
+      {live && <button type="button" className="secondary" aria-pressed={automatic} onClick={() => setAutomatic(true)}>
+        <Shuffle size={16}/>Auto
+      </button>}
+      {agents.map(a =>
+        <button key={a} type="button" className="secondary" onClick={() => { setAutomatic(false); setAgent(a); }} aria-pressed={!automatic && a === agent}>
+          <AgentIcon name={a}/>{a}
+        </button>)}</div></fieldset>
+    {live && automatic && <small>Orvia uses your local routing settings to pick one available agent. Review the choice before launch.</small>}
     {live && busy && <button type="button" className="secondary" onClick={() => {
       useOverlay.getState().show(null);
       location.hash = "#/runs";

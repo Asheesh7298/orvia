@@ -17,9 +17,9 @@ For an optional local setup check, run `pnpm orvia doctor`. It reports tool vers
 
 ## Linux desktop package
 
-On x86-64 Ubuntu or Debian with `dpkg-deb` and the development dependencies installed, run `pnpm package:linux`. The build writes `dist/orvia_0.1.0~preview9_amd64.deb`. To test the extracted application in a graphical session, run `pnpm test:package dist/orvia_0.1.0~preview9_amd64.deb`. This uses temporary profiles and stand-in coding agents.
+On x86-64 Ubuntu or Debian with `dpkg-deb` and the development dependencies installed, run `pnpm package:linux`. The build writes `dist/orvia_0.1.0~preview10_amd64.deb`. To test the extracted application in a graphical session, run `pnpm test:package dist/orvia_0.1.0~preview10_amd64.deb`. This uses temporary profiles and stand-in coding agents.
 
-Install the package from the project root with `sudo apt install ./dist/orvia_0.1.0~preview9_amd64.deb`. Open **Orvia** from the applications menu or run `orvia` in a terminal. The package bundles Electron and runs the compiled Orvia CLI with its embedded Node runtime. Install and sign in to the coding CLI you want to use. GitHub browsing also requires an authenticated `gh` command. If a CLI is available only in your shell, launch Orvia from that terminal.
+Install the package from the project root with `sudo apt install ./dist/orvia_0.1.0~preview10_amd64.deb`. Open **Orvia** from the applications menu or run `orvia` in a terminal. The package bundles Electron and runs the compiled Orvia CLI with its embedded Node runtime. Install and sign in to the coding CLI you want to use. GitHub browsing also requires an authenticated `gh` command. If a CLI is available only in your shell, launch Orvia from that terminal.
 
 Use `sudo apt remove orvia` to uninstall. Local run history and patches stay under `~/.orvia`.
 
@@ -59,9 +59,13 @@ Choose a project in the sidebar to see its tasks, issues and pull requests. Swit
 
 Use **New task** to queue a sample task. Open its workspace to start or stop a preview, ask about files or checks, and inspect the sample patch and terminal output. Check the project name and branch beside the review controls, especially when two projects use the same branch name. Accept and Reject record a reversible decision for the session. They never apply files or publish to GitHub.
 
-In Electron, choose **New task → Task mode → Run on repository**. Enter the task, select an agent, and choose a trusted, clean Git repository. Review the native routing preview, then choose **Launch task** to use your local coding CLI allowance. Choose **View runs** to follow the task, or open **Runs** from the sidebar later. This flow uses the CLI’s isolated checkout and skips automatic verification and repair.
+In Electron, choose **New task → Task mode → Run on repository**. Enter the task, pick an agent or choose **Auto**, then select a trusted, clean Git repository. Review the native routing preview, then choose **Launch task** to use your local coding CLI allowance. Choose **View runs** to follow the task, or open **Runs** from the sidebar later. This flow uses the CLI’s isolated checkout and skips automatic verification and repair.
 
 **Runs** shows the latest 20 live CLI and desktop runs for the local operating system user. The list refreshes automatically and shows the latest attempt, verification status, and saved patch path when available. History comes from local SQLite and is shared across Orvia profiles on that operating system account. **Cancel run** is available for an active process launched in the current desktop session. After restarting, you can still inspect history.
+
+**Auto** uses your [local routing rules](#routing-rules) to select one eligible agent. The preview explains the choice. By default, history provides advice. Set `"routing": "history"` in `~/.orvia/config.json` to let a strong recommendation override the fallback order. Choosing a named agent still takes priority.
+
+For both manual and automatic launches, Orvia checks the approved plan again before starting the agent. If the selection or checkout changes, click **Choose repository** again and review the fresh preview. If no agent is eligible, check **Agents** and your local configuration.
 
 For a captured run, select **Runs → Review patch** to read the unified diff and the most recent verification report for that attempt. New live runs record the local repository path, branch and base commit in SQLite. Older patches still open with the available context. **Reload patch** rereads the saved file and stored results. Review leaves the checkout untouched. A partial diff notice appears when the preview exceeds 512 KiB or 4,000 lines.
 
@@ -135,6 +139,8 @@ pnpm orvia run --dry-run --repo /path/to/sample "Fix cart removals after reload"
 ```
 
 A dry run checks access, shows the choice and limits, and lists up to six tracked paths. It makes no model calls and writes no Orvia history. Account checks can contact the provider. Install ripgrep (`rg`) for content matching. Without it Orvia ranks filenames alone. The prompt includes the selected paths. The agent can still read other files.
+
+A dry run prints a **Plan ID**. To require the same plan, replace `--dry-run` with `--expect-plan <id>` and keep the other arguments unchanged. This checks the task, repository path, branch, commit, provider decision, selected context paths and limits. The ID does not reserve quota or freeze files.
 
 Remove `--dry-run` to launch the selected provider. A live run requires `--repo` and can consume your account allowance. Add `--provider codex`, `--provider claude` or `--provider gemini` to request a specific agent.
 
