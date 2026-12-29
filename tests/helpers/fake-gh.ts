@@ -19,6 +19,12 @@ const second = { id: "B", nameWithOwner: "river/two", isPrivate: true };
 if (query.includes("query Repositories")) {
   const repositories = variables.after === "more" ? page([second]) : page([first], "more");
   console.log(JSON.stringify({ data: { viewer: { login, repositories } } }));
+} else if (query.includes("query IssueDraft")) {
+  const repo = variables.id === "A" ? first : second;
+  const issue = variables.number === 9 ? {
+    number: 9, title: "Login regression", body: "Fix the login flow for " + repo.nameWithOwner + ".", state: "OPEN",
+  } : null;
+  console.log(JSON.stringify({ data: { viewer: { login }, node: { ...repo, issue } } }));
 } else {
   const repo = variables.id === "A" ? first : second;
   const issue = query.includes("items: issues");

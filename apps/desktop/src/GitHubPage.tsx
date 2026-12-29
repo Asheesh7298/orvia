@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CircleDot, ExternalLink, GitMerge, GitPullRequest, RefreshCw } from "lucide-react";
 import type { GitHubItem, Repository } from "../github";
 import { clearGitHub, github, useGitHub } from "./githubStore";
 import { RepositoryPicker } from "./Connections";
+import { useOverlay } from "./store";
 import "./github.css";
 
 function label(value: string) {
@@ -11,6 +12,12 @@ function label(value: string) {
 
 function GitHubRow({ repo, item }: { repo: Repository; item: GitHubItem }) {
   const [error, setError] = useState("");
+  const [loadingIssue, setLoadingIssue] = useState(false);
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
   const pull = item.__typename === "PullRequest" ? item : null;
   const Icon = pull ? item.state === "MERGED" ? GitMerge : GitPullRequest : CircleDot;
   const state = item.state === "OPEN" && pull?.isDraft ? "DRAFT" : item.state;
@@ -19,6 +26,20 @@ function GitHubRow({ repo, item }: { repo: Repository; item: GitHubItem }) {
   async function open(destination: "issue" | "pull" | "files") {
     const result = await github({ action: "open", id: repo.id, number: item.number, destination });
     setError(result.type === "done" ? "" : "Couldn’t open this item. Refresh the list and try again.");
+  }
+
+  async function startTask() {
+    setLoadingIssue(true);
+    setError("");
+    const result = await github({ action: "issueDraft", id: repo.id, number: item.number });
+    if (!mounted.current || useGitHub.getState().selected?.id !== repo.id) return;
+    setLoadingIssue(false);
+    if (result.type === "disconnected") return clearGitHub("Reconnect GitHub to continue.");
+    if (result.type === "issueDraft") {
+      const overlay = useOverlay.getState();
+      if (!overlay.dialog) overlay.startIssue(result.draft);
+    }
+    else setError(result.type === "error" ? result.message : "Couldn’t load this issue. Try again.");
   }
 
   return <li className="github-row">
@@ -30,6 +51,10 @@ function GitHubRow({ repo, item }: { repo: Repository; item: GitHubItem }) {
       <p className="muted break-all mt-1 text-sm">
         {repo.nameWithOwner} #{item.number} · {item.author?.login ?? "Deleted account"} · Updated {new Date(item.updatedAt).toLocaleDateString()}
       </p>
+      {!pull && item.state === "OPEN" && <button className="secondary mt-2" disabled={loadingIssue}
+        aria-label={`Start task for issue #${item.number}`} onClick={startTask}>
+        {loadingIssue ? "Loading issue…" : "Start task"}
+      </button>}
       {pull && <div className="github-detail">
         <code>{pull.headRefName} → {pull.baseRefName}</code>
         {pull.state === "OPEN" && !pull.isDraft && pull.reviewDecision && <span>{label(pull.reviewDecision)}</span>}

@@ -5,7 +5,8 @@ import { providerId } from "../providers/adapter.ts";
 import { fixtureName, fixtureProvider } from "../providers/fixture.ts";
 import { context } from "../router/context.ts";
 import { candidates, classify, routeTask, routingMode } from "../router/route.ts";
-import { inspectSource } from "../runner/checkout.ts";
+import { githubRepo } from "../runner/github-origin.ts";
+import { git, inspectSource } from "../runner/checkout.ts";
 import { withSlot } from "../storage/active.ts";
 import { runLimit } from "../runner/budget.ts";
 import { runSelected } from "./live.ts";
@@ -32,6 +33,7 @@ const runArgs = z.object({
     z.strictObject({
       provider: z.tuple([providerId]).optional(),
       routing: z.tuple([routingMode]).optional(),
+      "github-origin": z.tuple([z.string().max(256).regex(/^[\w-]+\/[\w.-]+$/)]).optional(),
       repo: z.tuple([z.string().regex(/\S/)]).optional(),
       timeout: z.tuple([seconds]).optional(),
       verify: z.boolean().optional(),
@@ -48,6 +50,7 @@ async function main() {
     options: {
       repair: { type: "boolean", multiple: true }, run: collect, verify: { type: "boolean" },
       fixture: collect, provider: collect, routing: collect, repo: collect, timeout: collect,
+      "github-origin": collect,
       "expect-plan": collect, "dry-run": { type: "boolean" }, help: { type: "boolean", short: "h" },
     },
     allowPositionals: true,
@@ -90,6 +93,19 @@ async function main() {
     const verify = !!values.verify || repair;
     const deadline = repair ? performance.now() + runLimit : Infinity;
     const repository = inspectSource(values.repo?.[0] ?? ".");
+    const expectedOrigin = values["github-origin"]?.[0];
+    if (expectedOrigin) {
+      let origin: string | undefined;
+      try {
+        origin = githubRepo(git(repository.source, "remote", "get-url", "--all", "origin").trim());
+      } catch {
+        throw new Error(`Choose a checkout with a single GitHub origin for ${expectedOrigin}.`);
+      }
+      if (origin.toLowerCase() !== expectedOrigin.toLowerCase()) {
+        throw new Error(`This checkout belongs to ${origin}. Choose a checkout of ${expectedOrigin}.`);
+      }
+      console.log("GitHub repository: " + origin);
+    }
     if (verify) requireCart(repository.source, repository.base);
     const category = classify(description);
     const pool = candidates(repository.source, category);
@@ -101,13 +117,14 @@ async function main() {
     const { id, reason, access } = route.choice;
     const { paths, search } = context(repository.source, description);
     const timeout = values.timeout?.[0] ?? 300;
+    console.log("Branch: " + (repository.branch || "(detached HEAD)"));
     console.log(`Source: ${repository.base.slice(0, 12)}`);
     console.log(`Selected: ${id} (${category}, ${reason})`);
     console.log(`Context (${search}): ${JSON.stringify(paths)}`);
     console.log(`Limits: 1 agent, ${timeout}s timeout, ${repair ? "1 optional repair, 600s total" : "0 retries"}`);
     // Re-evaluate routing on launch so a changed decision requires fresh approval.
     const planId = createHash("sha256").update(JSON.stringify({
-      repository, task, id, access, category, reason, evidence: route.evidence, paths, timeout, verify, repair,
+      repository, task, id, access, category, reason, evidence: route.evidence, paths, timeout, verify, repair, expectedOrigin,
     })).digest("hex");
     if (values["expect-plan"] && values["expect-plan"][0] !== planId) {
       throw new Error("The run plan changed. Preview the task again before launching.");

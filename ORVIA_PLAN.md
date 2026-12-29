@@ -200,6 +200,12 @@ Open a captured sample cart diff and choose **Verify cart patch**. The worker ch
 
 **Acceptance check** — Run `pnpm test:desktop`. Exercise missing tools, an unavailable Docker daemon, saved repositories after reload, and blocking a dirty checkout. Cancel the reopened preview and confirm it starts no additional agent.
 
+### Desktop tasks from GitHub issues
+
+**Implemented** — Start a live draft from an open issue. Fetch the description on demand and confirm the selected local checkout and branch before launch. The CLI checks the checkout’s GitHub origin both times it evaluates the plan.
+
+**Acceptance check** — Run `pnpm test:desktop`. Select an issue with the same number in two repositories, edit its description, reject a mismatched origin, cancel, and then change the origin during approval. Only an unchanged matching approval should launch one agent.
+
 ## Execution flow
 
 ```mermaid

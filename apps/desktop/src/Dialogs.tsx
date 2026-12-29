@@ -1,6 +1,7 @@
 import { ResetWorkspace, SearchPanel, Shortcuts } from "./Commands";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Shuffle, Check, FolderOpen, X } from "lucide-react";
+import type { IssueDraft } from "../github";
 import { TaskSetup } from "./TaskSetup";
 import type { Folder, RecentRepository } from "../bridge";
 import { agents, type Agent, type Work } from "./data";
@@ -70,14 +71,14 @@ function NewProject() {
   </form>;
 }
 
-function NewTask({ project }: { project: string }) {
+function NewTask({ project, issue }: { project: string; issue: IssueDraft | null }) {
   const { projects, work, update, defaultAgent } = useSession();
   const [id, setId] = useState(project);
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
+  const [title, setTitle] = useState(issue?.title.trim().slice(0, 96) ?? "");
+  const [description, setDescription] = useState(issue?.body.trim().slice(0, 2048) ?? "");
   const [agent, setAgent] = useState<Agent>(defaultAgent);
   const [automatic, setAutomatic] = useState(false);
-  const [live, setLive] = useState(false);
+  const [live, setLive] = useState(issue !== null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState("");
   const [recent, setRecent] = useState<RecentRepository[]>([]);
@@ -110,7 +111,10 @@ function NewTask({ project }: { project: string }) {
       setResult("");
       try {
         const task = [title.trim(), description.trim()].filter(Boolean).join("\n\n");
-        setResult(await window.orvia.launchTask({ task, provider, ...(recentId ? { recentRunId: recentId } : {}) }));
+        setResult(await window.orvia.launchTask({
+          task, provider, ...(recentId ? { recentRunId: recentId } : {}),
+          ...(issue ? { issue: { repository: issue.repository, number: issue.number } } : {}),
+        }));
       } catch (error) {
         setResult(error instanceof Error ? error.message : "Could not launch this task.");
       } finally {
@@ -126,7 +130,10 @@ function NewTask({ project }: { project: string }) {
     update({ work: [task, ...work] });
     location.hash = itemUrl(task);
   }}>
-    {window.orvia && <label>Task mode<select disabled={busy} value={live ? "live" : "sample"}
+    {issue && <p className="muted text-sm break-all">GitHub issue · {issue.repository} #{issue.number}
+      {issue.body.trim().length > 2048 && <small className="block">Showing the first 2,048 characters. Review and edit before launch.</small>}
+    </p>}
+    {window.orvia && !issue && <label>Task mode<select disabled={busy} value={live ? "live" : "sample"}
       onChange={e => { setLive(e.target.value === "live"); setAutomatic(false); setResult(""); }}>
       <option value="sample">Sample preview</option><option value="live">Run on repository</option>
     </select></label>}
@@ -169,7 +176,7 @@ function NewTask({ project }: { project: string }) {
 }
 
 export function Dialogs({ project, name }: { project: string; name: string | undefined }) {
-  const { dialog, show } = useOverlay();
+  const { dialog, issueDraft, show } = useOverlay();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (!dialog) return;
@@ -190,7 +197,7 @@ export function Dialogs({ project, name }: { project: string; name: string | und
       {dialog === "Keyboard shortcuts" && <Shortcuts/>}
       {dialog === "Reset workspace" && <ResetWorkspace name={name}/>}
       {dialog === "New project" && <NewProject/>}
-      {dialog === "New task" && <NewTask project={project}/>}
+      {dialog === "New task" && <NewTask project={project} issue={issueDraft}/>}
     </div>
   </dialog>;
 }
