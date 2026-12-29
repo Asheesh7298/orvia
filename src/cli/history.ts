@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import type { DatabaseSync, SQLOutputValue } from "node:sqlite";
 import { z } from "zod";
+import { liveUsage } from "../storage/usage.ts";
 import { recoverIfIdle } from "../storage/active.ts";
 import { history, historyPath } from "../storage/database.ts";
 
@@ -57,18 +58,8 @@ function duration(ms: SQLOutputValue | undefined) {
   return typeof ms === "number" ? `${ms}ms` : "duration unknown";
 }
 
-// Count each run once even when a repair or multiple verifications exist.
 function usage(db: DatabaseSync, id: string | null) {
-  const groups = db.prepare(`SELECT provider, COALESCE(category, 'unknown') AS kind,
-      COUNT(DISTINCT r.id) AS runs, COUNT(*) AS attempts, SUM(a.number = 2) AS repairs,
-      COUNT(DISTINCT CASE WHEN verification = 'passed' THEN r.id END) AS passed,
-      SUM(elapsed_ms) AS elapsed, COUNT(*) - COUNT(elapsed_ms) AS missing_time,
-      SUM(a.input_tokens) AS inputs, COUNT(*) - COUNT(a.input_tokens) AS missing_input,
-      SUM(a.output_tokens) AS outputs, COUNT(*) - COUNT(a.output_tokens) AS missing_output
-    FROM runs r JOIN attempts a ON a.run_id = r.id
-    LEFT JOIN run_routes t ON t.run_id = r.id
-    WHERE mode = 'live' AND (? IS NULL OR r.id = ?)
-    GROUP BY provider, kind ORDER BY provider, kind`).all(id, id);
+  const groups = liveUsage(db, id);
   if (!groups.length) return console.log("No live attempts. Simulated runs are excluded.");
   for (const g of groups) {
     const attempts = g.attempts === 1 ? "1 attempt" : `${g.attempts} attempts`;
