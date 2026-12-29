@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
 
 const { query, variables } = JSON.parse(readFileSync(0, "utf8"));
 if (process.argv.slice(2).join(" ") !== "api graphql --hostname github.com --input -" ||
@@ -26,9 +28,17 @@ if (query.includes("query Repositories")) {
     baseRefName: "main", reviewDecision: "CHANGES_REQUESTED", isDraft: false,
     checks: { nodes: [{ commit: { statusCheckRollup: { state: "FAILURE" } } }] },
   };
+  const failPage = join(homedir(), "fail-activity-page");
+  if (variables.after && existsSync(failPage)) {
+    process.exit(1);
+  }
   let items = page([pull], "older");
   if (issue) {
-    items = page([{ ...metadata, __typename: "Issue", number: 9, title: "Login regression" }]);
+    const current = { ...metadata, __typename: "Issue", number: 9, title: "Login regression" };
+    const filtered = query.includes("states: [OPEN]");
+    items = filtered && variables.after === "older-open-issues"
+      ? page([current, { ...current, number: 4, title: "Missing avatar" }])
+      : page([current], filtered ? "older-open-issues" : null);
   } else if (query.includes("states: [OPEN]")) {
     items = page([pull]);
   } else if (variables.after === "older") {

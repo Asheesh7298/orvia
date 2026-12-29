@@ -545,3 +545,41 @@ test("Auto requires a new preview if the selected provider changes during approv
   expect(readFileSync(info.outputPath("calls"), "utf8").trim().split("\n")).toHaveLength(1);
   expect(git(repo, "status", "--porcelain")).toBe("");
 });
+
+for (const [feed, first, older] of [
+  ["all pull requests", "Fix login", "Add sessions"],
+  ["open issues", "Login regression", "Missing avatar"],
+] as const) {
+  test(`retries the failed GitHub page for ${feed} without losing rows`, async ({ desktop }, info) => {
+    symlinkSync(process.execPath, info.outputPath("node"));
+    symlinkSync(resolve("tests/helpers/fake-gh.ts"), info.outputPath("gh"));
+    const page = await desktop.firstWindow();
+    const button = (name: string) => page.getByRole("button", { name, exact: true });
+    await page.getByRole("link", { name: "GitHub", exact: true }).click();
+    await button("Connect GitHub").click();
+    await button("Load more repositories").click();
+    await page.getByRole("button", { name: /river\/two/ }).click();
+    if (feed === "open issues") {
+      await button("Issues").click();
+      await page.getByLabel("Open only").check();
+    }
+    await expect(button(first)).toBeVisible();
+    const failure = info.outputPath("fail-activity-page");
+    writeFileSync(failure, "");
+    await button("Load more").click();
+    const alert = page.getByRole("alert");
+    await expect(alert).toContainText("GitHub request failed");
+    await expect(button(first)).toBeVisible();
+    await expect(button(older)).toHaveCount(0);
+    await expect(button("Retry")).toBeVisible();
+    await expect(button("Load more")).toHaveCount(0);
+    unlinkSync(failure);
+    await button("Retry").click();
+    await expect(button(older)).toBeVisible();
+    await expect(page.getByText(/river\/two #/)).toHaveCount(2);
+    await expect(button(first)).toHaveCount(1);
+    await expect(alert).toHaveCount(0);
+    await expect(button("Retry")).toHaveCount(0);
+    await expect(button("Load more")).toHaveCount(0);
+  });
+}
