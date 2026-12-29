@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { _electron, expect, test as base, type ElectronApplication } from "@playwright/test";
-import { existsSync, readFileSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { dirname, join, resolve } from "node:path";
 
@@ -205,7 +205,7 @@ test("previews a repository task and only launches after confirmation", async ({
     }
 
     // Seed two reports on the same attempt and simulate a run from before source tracking.
-    const db = new DatabaseSync(info.outputPath(".orvia", "history.sqlite"));
+    const db = new DatabaseSync(info.outputPath(".orvia", "history.sqlite"), { timeout: 3000 });
     try {
       db.exec(`
         DELETE FROM run_sources;
@@ -583,3 +583,65 @@ for (const [feed, first, older] of [
     await expect(button("Load more")).toHaveCount(0);
   });
 }
+
+test("analytics uses all local live attempts and keeps missing values separate from zero", async ({ desktop }, info) => {
+  const { seed } = await import("../../../tests/helpers/routing-history");
+  const page = await desktop.firstWindow();
+  const dbPath = info.outputPath(".orvia/history.sqlite");
+  await page.getByRole("link", { name: "Analytics", exact: true }).click();
+  await expect(page.getByText(/No live attempts yet/)).toBeVisible();
+  expect(existsSync(dbPath)).toBe(false);
+
+  execFileSync(process.execPath, ["src/cli/index.ts", "run", "--fixture", "reference", "Sample only"],
+    { env: { ...process.env, HOME: info.outputPath() } });
+  const db = new DatabaseSync(dbPath, { timeout: 3000 });
+  try {
+    seed(db, "first", { input: 12 });
+    db.exec("INSERT INTO attempts VALUES ('first', 2, 'captured', 'private.patch', 300, NULL, 0)");
+    for (let i = 0; i < 20; i++) {
+      seed(db, "ui-" + i, { category: "ui", provider: "claude", input: 0, verdict: "failed" });
+    }
+    seed(db, "unknown", { category: "docs", provider: "gemini", input: null });
+    db.exec("UPDATE attempts SET output_tokens = NULL, elapsed_ms = NULL WHERE run_id = 'unknown'");
+  } finally {
+    db.close();
+  }
+
+  await page.getByRole("button", { name: "Refresh", exact: true }).click();
+  const table = page.getByRole("table");
+  await expect(table.getByRole("row")).toHaveCount(4);
+  await expect(page.getByRole("progressbar")).toHaveAttribute("max", "22");
+  await expect(page.getByText("Includes 1 repair")).toBeVisible();
+  await expect(page.getByText("Incomplete reporting")).toBeVisible();
+  const rows = await page.evaluate(() => window.orvia!.usage());
+  expect(JSON.stringify(rows)).not.toContain("private");
+  expect(rows).toContainEqual(expect.objectContaining({
+    provider: "codex", runs: 1, attempts: 2, repairs: 1, passed: 1, elapsed: 400, inputs: 12, missing_input: 1, outputs: 0,
+  }));
+
+  const filter = page.getByLabel("Filter by task type");
+  await filter.selectOption("logic");
+  await expect(table.getByRole("row")).toHaveCount(2);
+  await expect(table.getByText("1 missing")).toBeVisible();
+  await expect(page.getByText("12*", { exact: true })).toBeVisible();
+  await expect(table.getByText("400 ms")).toBeVisible();
+  await filter.selectOption("ui");
+  await expect(table.getByRole("cell", { name: "0", exact: true })).toHaveCount(3);
+  await expect(page.getByText("Incomplete reporting")).toHaveCount(0);
+  await filter.selectOption("docs");
+  await expect(table.getByText("Unknown", { exact: true })).toHaveCount(3);
+  await expect(page.getByText("Unknown", { exact: true })).toHaveCount(4);
+});
+
+test("analytics can retry after a local history read error", async ({ desktop }, info) => {
+  const page = await desktop.firstWindow();
+  const path = info.outputPath(".orvia/history.sqlite");
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, "invalid database");
+  await page.getByRole("link", { name: "Analytics", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("Couldn’t load usage");
+  unlinkSync(path);
+  await page.getByRole("button", { name: "Refresh", exact: true }).click();
+  await expect(page.getByText(/No live attempts yet/)).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
