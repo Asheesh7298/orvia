@@ -11,6 +11,7 @@ export const launchRequest = z.strictObject({
   task: z.string().trim().min(1).max(2200),
   provider: taskProvider,
   recentRunId: z.uuid().optional(),
+  issue: z.strictObject({ repository: z.string().max(256).regex(/^[\w-]+\/[\w.-]+$/), number: z.int().positive() }).optional(),
 });
 const execute = promisify(execFile);
 
@@ -27,11 +28,15 @@ export async function launchTask(window: BrowserWindow, request: z.infer<typeof 
   if (!repository || !current()) return "Run canceled.";
   if (recentPath && !existsSync(recentPath)) throw new Error("This recent repository has moved. Choose its folder again.");
 
+  const issue = request.issue;
+  const task = issue ? `${request.task}\n\nGitHub issue: https://github.com/${issue.repository}/issues/${issue.number}` : request.task;
+
   async function run(approvedPlan?: string) {
     const entry = app.isPackaged ? "dist/src/cli/index.js" : "src/cli/index.ts";
     const args = [join(app.getAppPath(), entry), "run", "--repo", repository!,
       ...(request.provider === "auto" ? [] : ["--provider", request.provider]),
-      ...(approvedPlan ? ["--expect-plan", approvedPlan] : ["--dry-run"]), "--", request.task];
+      ...(issue ? ["--github-origin", issue.repository] : []),
+      ...(approvedPlan ? ["--expect-plan", approvedPlan] : ["--dry-run"]), "--", task];
     try {
       const execution = execute(app.isPackaged ? process.execPath : "node", args, {
         cwd: app.getAppPath(), maxBuffer: 1024 * 1024,
@@ -66,7 +71,7 @@ export async function launchTask(window: BrowserWindow, request: z.infer<typeof 
   const choice = await dialog.showMessageBox(window, {
     type: "question", message: "Launch this coding task?", buttons: ["Cancel", "Launch task"],
     defaultId: 0, cancelId: 0,
-    detail: [repository, request.task, plan, "This live run can use your coding agent allowance."].join("\n\n"),
+    detail: [repository, task, plan, "This live run can use your coding agent allowance."].join("\n\n"),
   });
   if (choice.response !== 1 || !current()) return "Run canceled.";
   return run(planId);

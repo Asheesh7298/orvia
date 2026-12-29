@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { activity, repositoryList, type GitHubRequest, type GitHubResult, type Repository } from "../github.ts";
+import { activity, issueDetails, repositoryList, type GitHubRequest, type GitHubResult, type Repository } from "../github.ts";
 
 const repositories = `query Repositories($after: String) {
   viewer {
@@ -8,6 +8,16 @@ const repositories = `query Repositories($after: String) {
       affiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER]) {
       nodes { id nameWithOwner isPrivate }
       pageInfo { hasNextPage endCursor }
+    }
+  }
+}`;
+
+const issueQuery = `query IssueDraft($id: ID!, $number: Int!) {
+  viewer { login }
+  node(id: $id) {
+    ... on Repository {
+      id nameWithOwner
+      issue(number: $number) { number title body state }
     }
   }
 }`;
@@ -34,7 +44,7 @@ function workQuery(kind: "issues" | "pullRequests", openOnly: boolean) {
 }
 
 // Send variables as JSON to keep CLI flags, file expansion and query text out of renderer control.
-function query(document: string, variables: Record<string, string | null>) {
+function query(document: string, variables: Record<string, string | number | null>) {
   return new Promise<unknown>((resolve, reject) => {
     const env: NodeJS.ProcessEnv = { GH_PROMPT_DISABLED: "1" };
     for (const key of ["HOME", "PATH", "GH_CONFIG_DIR", "XDG_CONFIG_HOME", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS"]) {
@@ -112,6 +122,23 @@ export function githubSession(open: (url: string) => Promise<void>) {
         if (!session.links.has(path)) return stale;
         await open("https://github.com/" + path + (input.destination === "files" ? "/files" : ""));
         return { type: "done" };
+      }
+      if (input.action === "issueDraft") {
+        if (!session.links.has(`${repo.nameWithOwner}/issues/${input.number}`)) return stale;
+        const data = await query(issueQuery, { id: repo.id, number: input.number });
+        if (current !== version) return stale;
+        const { node, viewer } = issueDetails.parse(data);
+        if (viewer.login !== session.login || node.id !== repo.id || node.nameWithOwner !== repo.nameWithOwner) {
+          disconnect();
+          return stale;
+        }
+        const issue = node.issue;
+        if (!issue || issue.number !== input.number || issue.state !== "OPEN") {
+          return { type: "error", message: "This issue is no longer open. Refresh the list." };
+        }
+        return { type: "issueDraft", draft: {
+          repository: repo.nameWithOwner, number: issue.number, title: issue.title, body: issue.body ?? "",
+        }};
       }
       const data = await query(workQuery(input.kind, input.openOnly), { id: repo.id, after: input.cursor });
       if (current !== version) return stale;

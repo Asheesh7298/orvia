@@ -28,6 +28,16 @@ const pull = item.extend({
   }).transform(value => value.nodes[0]?.commit.statusCheckRollup?.state ?? null),
 });
 
+export const issueDetails = z.object({
+  viewer: z.object({ login: z.string() }),
+  node: z.object({
+    id: z.string(),
+    nameWithOwner: z.string(),
+    issue: z.object({ number: z.int().positive(), title: z.string(), body: z.string().nullable(), state: z.enum(["OPEN", "CLOSED"]) }).nullable(),
+  }),
+});
+export type IssueDraft = { repository: string; number: number; title: string; body: string };
+
 const pageInfo = z.object({ hasNextPage: z.boolean(), endCursor: z.string().nullable() });
 export const repositoryList = z.object({
   viewer: z.object({
@@ -53,6 +63,7 @@ export const githubRequest = z.discriminatedUnion("action", [
     action: z.literal("list"), id, kind: z.enum(["pullRequests", "issues"]),
     openOnly: z.boolean(), cursor: z.string().max(512).nullable(),
   }),
+  z.strictObject({ action: z.literal("issueDraft"), id, number: z.int().positive().max(2147483647) }),
   z.strictObject({
     action: z.literal("open"), id, number: z.int().positive(), destination: z.enum(["issue", "pull", "files"]),
   }),
@@ -63,6 +74,7 @@ export type GitHubItem = z.infer<typeof activity>["node"]["items"]["nodes"][numb
 export type GitHubResult =
   | { type: "repos"; login: string; repos: Repository[]; more: boolean }
   | { type: "items"; items: GitHubItem[]; next: string | null }
+  | { type: "issueDraft"; draft: IssueDraft }
   | { type: "done" }
   | { type: "disconnected" }
   | { type: "error"; message: string };

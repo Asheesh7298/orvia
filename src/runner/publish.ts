@@ -1,3 +1,4 @@
+import { githubRepo } from "./github-origin.ts";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -27,12 +28,6 @@ function run(cwd: string, program: "gh" | "git", args: string[], input?: string)
   } catch {
     throw new Error("Check Git identity, GitHub CLI login, repository permissions and connectivity.");
   }
-}
-
-function githubRepo(url: string) {
-  const repo = /^(?:https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)([\w-]+\/[\w.-]+?)(?:\.git)?$/.exec(url)?.[1];
-  if (!repo || /^\.{1,2}$/.test(repo.split("/")[1]!)) throw new Error("Expected a single GitHub origin.");
-  return repo;
 }
 
 export function publicationPlan(source: Source, tree: string, id: string, title: string) {

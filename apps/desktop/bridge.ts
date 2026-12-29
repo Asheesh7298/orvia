@@ -75,7 +75,7 @@ export interface DesktopBridge {
   cancelRun(id: string): Promise<boolean>;
   checkSetup(provider: TaskProvider): Promise<SetupReport>;
   recentRepositories(): Promise<RecentRepository[]>;
-  launchTask(request: { task: string; provider: TaskProvider; recentRunId?: string }): Promise<string>;
+  launchTask(request: { task: string; provider: TaskProvider; recentRunId?: string; issue?: { repository: string; number: number } }): Promise<string>;
   github(request: GitHubRequest): Promise<GitHubResult>;
   account(request: AccountRequest): Promise<AccountState>;
   onSignedOut(callback: () => void): () => void;

@@ -711,3 +711,76 @@ test("checks local setup and reopens a recent repository through native approval
   expect(readFileSync(info.outputPath("calls"), "utf8").trim().split("\n")).toHaveLength(1);
   expect(git(repo, "status", "--porcelain")).toBe("");
 });
+
+test("starts an editable task from a GitHub issue and checks the local origin at launch", async ({ desktop }, info) => {
+  const { cartRepo, git } = await import("../../../tests/repository");
+  const repo = cartRepo(info.outputPath());
+  git(repo, "branch", "-M", "issue-test");
+  git(repo, "remote", "add", "origin", "https://github.com/river/one.git");
+  symlinkSync(process.execPath, info.outputPath("node"));
+  symlinkSync("/usr/bin/git", info.outputPath("git"));
+  symlinkSync(resolve("tests/helpers/fake-gh.ts"), info.outputPath("gh"));
+  writeFileSync(info.outputPath("scenario"), "patch");
+  const prompt = await desktop.evaluateHandle(({ dialog }, folder) => {
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [folder] });
+    const state = { detail: "", answer: (_response: number) => {} };
+    dialog.showMessageBox = async (first, second?: Electron.MessageBoxOptions) => {
+      state.detail = second?.detail ?? ("detail" in first ? first.detail ?? "" : "");
+      return new Promise(resolve => {
+        state.answer = response => {
+          state.detail = "";
+          resolve({ response, checkboxChecked: false });
+        };
+      });
+    };
+    return state;
+  }, repo);
+
+  const page = await desktop.firstWindow();
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await page.getByRole("link", { name: "GitHub", exact: true }).click();
+  await button("Connect GitHub").click();
+  await button("Load more repositories").click();
+  await page.getByRole("button", { name: /river\/two/ }).click();
+  await button("Issues").click();
+  await button("Start task for issue #9").click();
+  const form = page.getByRole("dialog", { name: "New task" });
+  await expect(form).toContainText("river/two #9");
+  await expect(form.getByLabel("Task title")).toHaveValue("Login regression");
+  await expect(form.getByLabel("Instructions")).toHaveValue("Fix the login flow for river/two.");
+  await form.getByLabel("Instructions").fill("Update cart storage while checking this login regression.");
+  expect(existsSync(info.outputPath("calls"))).toBe(false);
+
+  const choose = form.getByRole("button", { name: "Choose repository" });
+  const status = form.getByRole("status");
+  await choose.click();
+  await expect(status).toContainText("Choose a checkout of river/two");
+  expect(existsSync(info.outputPath("calls"))).toBe(false);
+
+  git(repo, "remote", "set-url", "origin", "git@github.com:River/Two.git");
+  await choose.click();
+  const detail = () => prompt.evaluate(state => state.detail);
+  await expect.poll(detail).toContain("Branch: issue-test");
+  expect(await detail()).toContain("https://github.com/river/two/issues/9");
+  await prompt.evaluate(state => state.answer(0));
+  await expect(status).toContainText("Run canceled.");
+  expect(existsSync(info.outputPath("calls"))).toBe(false);
+
+  await choose.click();
+  await expect.poll(detail).toContain("Branch: issue-test");
+  git(repo, "remote", "set-url", "origin", "https://github.com/river/one.git");
+  await prompt.evaluate(state => state.answer(1));
+  await expect(status).toContainText("Choose a checkout of river/two");
+  expect(existsSync(info.outputPath("calls"))).toBe(false);
+
+  git(repo, "remote", "set-url", "origin", "https://github.com/river/two.git");
+  await choose.click();
+  await expect.poll(detail).toContain("GitHub repository: river/two");
+  await prompt.evaluate(state => state.answer(1));
+  await expect(status).toContainText("Verification: not run", { timeout: 15000 });
+  const calls = readFileSync(info.outputPath("calls"), "utf8").trim().split("\n");
+  expect(calls).toHaveLength(1);
+  expect(JSON.parse(calls[0]!).input).toContain("https://github.com/river/two/issues/9");
+  expect(JSON.parse(calls[0]!).input).toContain("Update cart storage while checking this login regression.");
+  expect(git(repo, "status", "--porcelain")).toBe("");
+});

@@ -1,3 +1,4 @@
+import type { IssueDraft } from "../github";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { projects, work, type Agent, type Project, type Work } from "./data";
@@ -36,8 +37,14 @@ export const useSession = create<Session & {
 
 export const useOverlay = create<{
   dialog: Dialog | null;
+  issueDraft: IssueDraft | null;
   show: (dialog: Dialog | null) => void;
-}>(set => ({ dialog: null, show: dialog => set({ dialog }) }));
+  startIssue: (issueDraft: IssueDraft) => void;
+}>(set => ({
+  dialog: null, issueDraft: null,
+  show: dialog => set({ dialog, issueDraft: null }),
+  startIssue: issueDraft => set({ dialog: "New task", issueDraft }),
+}));
 
 export function route() {
   const [, kind, id] = location.hash.split("/");
