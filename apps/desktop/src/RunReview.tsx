@@ -22,6 +22,13 @@ function Checks({ report }: { report: VerificationReport }) {
       </span>
       {check.detail && <p className="muted text-sm whitespace-pre-wrap break-words">{check.detail}</p>}
     </div>)}
+    {!!report.screenshots?.length && <details className="mt-2">
+      <summary className="cursor-pointer text-sm">Browser screenshots ({report.screenshots.length})</summary>
+      <div className="grid gap-2 mt-2">
+        {report.screenshots.map((src, index) => <img key={index} src={src} loading="lazy"
+          alt={`Browser screenshot ${index + 1}`} className="rounded-lg max-w-full border"/>)}
+      </div>
+    </details>}
   </>;
 }
 
@@ -34,7 +41,7 @@ function VerificationHistory({ reports }: { reports: VerificationReport[] }) {
       <Checks report={latest}/>
     </div> : <div>
       <p className="yellow">{latest.match === "changed"
-        ? "Patch or source changed. Verify again before relying on this result."
+        ? "Patch or source changed, or this report used an older verification policy. Verify again before relying on it."
         : "Couldn’t match the last report to this patch."}</p>
       <strong>Previous result · {latest.verdict}</strong>
       <Checks report={latest}/>
@@ -192,7 +199,7 @@ function ReviewContents({ id, onVerified }: ReviewProps) {
     {notice && <p role="status" className="text-sm">{notice}</p>}
     {review?.target && <p className="muted text-sm" role="status">
       {review.target === "repository" ? (checking ? "Checking the saved patch in Docker…" :
-        "Only verify trusted code. Runs project scripts in Docker without network access, using local dependencies read-only.") :
+        "Only verify trusted code. Runs typecheck, test and test:e2e when configured, in Docker with local dependencies and no network access.") :
         checking ? "Checking the saved patch against the sample cart…" :
         "Runs the sample cart checks in Docker using orvia-cart:1. No agent calls."}
     </p>}

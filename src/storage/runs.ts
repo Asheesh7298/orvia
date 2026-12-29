@@ -74,8 +74,9 @@ export function getRun(id: string) {
 
 export function verificationInput(patch: string, source?: { repository: string; base: string }) {
   const target = source ? "repository" : "cart";
+  // Repository reports from before the browser check must be verified again.
   const digest = createHash("sha256")
-    .update(JSON.stringify([target, source?.repository, source?.base, patch])).digest("hex");
+    .update(JSON.stringify([source ? "repository-v2" : target, source?.repository, source?.base, patch])).digest("hex");
   return { target, digest };
 }
 
