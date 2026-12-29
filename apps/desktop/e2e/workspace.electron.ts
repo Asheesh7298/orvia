@@ -784,3 +784,108 @@ test("starts an editable task from a GitHub issue and checks the local origin at
   expect(JSON.parse(calls[0]!).input).toContain("Update cart storage while checking this login regression.");
   expect(git(repo, "status", "--porcelain")).toBe("");
 });
+
+test("runs a repository browser suite against the saved patch and shows its evidence", async ({ desktop }, info) => {
+  test.skip(process.env.ORVIA_TEST_REPOSITORY_E2E !== "1", "Requires the prepared Orvia browser image");
+  test.setTimeout(120000);
+  const { sampleRepo, git } = await import("../../../tests/repository");
+  const repo = sampleRepo(info.outputPath());
+  symlinkSync(process.execPath, info.outputPath("node"));
+  symlinkSync("/usr/bin/git", info.outputPath("git"));
+  symlinkSync("/usr/bin/docker", info.outputPath("docker"));
+  symlinkSync(resolve("tests/helpers/fake-codex.ts"), info.outputPath("codex"));
+  writeFileSync(info.outputPath("scenario"), "ok");
+
+  const files = {
+    ".gitignore": "ignored.txt\nnode_modules/\n.e2e/\n",
+    "package.json": JSON.stringify({ type: "module", scripts: {
+      test: "node --test smoke.mjs", "test:e2e": "e2e run --trace on --no-cache",
+    } }),
+    "smoke.mjs": `
+      import assert from "node:assert/strict";
+      import { readFileSync } from "node:fs";
+      assert.match(readFileSync("value.txt", "utf8"), /^(updated|fixed)$/m);
+    `,
+    "server.mjs": `
+      import { createServer } from "node:http";
+      import { readFileSync } from "node:fs";
+      const persist = readFileSync("value.txt", "utf8").trim() === "fixed";
+      createServer((_, res) => {
+        res.setHeader("Content-Type", "text/html");
+        res.end('<title>Preferences</title><button>Enable dark mode</button><p id="status">Light mode</p><script>' +
+          'const status = document.querySelector("#status");' +
+          'if (localStorage.mode === "dark") status.textContent = "Dark mode";' +
+          'document.querySelector("button").onclick = () => {' +
+          'status.textContent = "Dark mode";' +
+          (persist ? 'localStorage.mode = "dark";' : '') +
+          '};</script>');
+      }).listen(4272, "127.0.0.1");
+    `,
+    "e2e.config.mjs": `
+      import { web } from "@e2e-dev/web";
+      export default {
+        projectId: "preferences", tests: ["preferences.e2e.mjs"], workers: 1, retries: 0,
+        actionTimeout: 4000, assertionTimeout: 1500,
+        targets: [{ name: "chromium", engine: web(), app: {
+          url: "http://127.0.0.1:4272", command: { executable: "node", args: ["server.mjs"] },
+        } }],
+      };
+    `,
+    "preferences.e2e.mjs": `
+      import { test } from "@e2e-dev/web";
+      import { expect } from "e2e";
+      test("retains dark mode after reload", async ({ app, browser, screen }) => {
+        await app.open("/");
+        await screen.getByRole("button", "Enable dark mode").tap();
+        await expect(screen.getByText("Dark mode")).toBeVisible();
+        await browser.reload();
+        await screen.getByRole("button", "Enable dark mode").waitFor();
+        await app.screenshot("preferences-after-reload");
+        await expect(screen.getByText("Dark mode")).toBeVisible();
+      });
+    `,
+  };
+  for (const [name, contents] of Object.entries(files)) writeFileSync(join(repo, name), contents);
+  git(repo, "add", ".");
+  git(repo, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qsm", "test: add preferences app");
+  const container = execFileSync("/usr/bin/docker", ["create", "--pull", "never", "orvia-cart:1"], { encoding: "utf8" }).trim();
+  try {
+    execFileSync("/usr/bin/docker", ["cp", container + ":/opt/evaluators/cart/node_modules", join(repo, "node_modules")]);
+  } finally {
+    execFileSync("/usr/bin/docker", ["rm", container]);
+  }
+  execFileSync(process.execPath, ["src/cli/index.ts", "run", "--provider", "codex", "--repo", repo, "Persist dark mode"],
+    { env: { HOME: info.outputPath(), PATH: info.outputPath() } });
+
+  const page = await desktop.firstWindow();
+  await page.getByRole("link", { name: "Runs", exact: true }).click();
+  await page.getByRole("button", { name: "Review patch" }).click();
+  const review = page.getByRole("region", { name: "Saved patch" });
+  const verify = review.getByRole("button", { name: "Verify repository" });
+  const apply = review.getByRole("button", { name: "Apply verified patch" });
+  await verify.click();
+  await expect(review).toContainText("test · passed", { timeout: 30000 });
+  await expect(review).toContainText("browser · failed");
+  await expect(review).toContainText("Dark mode");
+  await expect(apply).toHaveCount(0);
+  await review.getByText(/Browser screenshots/).click();
+  const image = review.getByRole("img", { name: "Browser screenshot 1" });
+  await expect(image).toBeVisible();
+  await expect.poll(() => image.evaluate(element => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+
+  const [run] = await page.evaluate(async () => (await window.orvia!.recentRuns()).runs);
+  const patch = run!.patch!;
+  const saved = readFileSync(patch, "utf8");
+  expect(saved).toContain("+updated");
+  writeFileSync(patch, saved.replace("+updated", "+fixed"));
+  await review.getByRole("button", { name: "Reload patch" }).click();
+  await expect(review).toContainText("Patch or source changed");
+  await expect(apply).toHaveCount(0);
+  await verify.click();
+  await expect(review).toContainText("browser · passed", { timeout: 30000 });
+  await expect(apply).toBeVisible();
+  await expect(review.getByText(/Browser screenshots/)).toBeVisible();
+  expect(git(repo, "status", "--porcelain")).toBe("");
+  expect(readFileSync(join(repo, "value.txt"), "utf8")).toBe("old\n");
+  expect(readFileSync(info.outputPath("calls"), "utf8").trim().split("\n")).toHaveLength(1);
+});

@@ -48,6 +48,7 @@ export type VerificationReport = {
   target: string | null;
   match: "current" | "changed" | "unknown";
   checks: { name: string; status: string; detail: string }[];
+  screenshots?: string[];
 };
 
 export type RunReview = {

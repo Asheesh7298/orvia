@@ -1,5 +1,6 @@
 import { isUtf8 } from "node:buffer";
-import { closeSync, constants, fstatSync, openSync, readSync, realpathSync } from "node:fs";
+import { closeSync, constants, fstatSync, openSync, readFileSync, readSync, realpathSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { parentPort, workerData } from "node:worker_threads";
 import { createHash } from "node:crypto";
 import { withSlot } from "../../../src/storage/active.ts";
@@ -30,6 +31,34 @@ function preview(path: string) {
   }
 }
 
+function screenshots(patchPath: string, directory: string) {
+  const parent = dirname(patchPath);
+  if (resolve(directory) !== directory || dirname(directory) !== parent ||
+      !/^verification-[a-zA-Z0-9]+$/.test(directory.slice(parent.length + 1))) return [];
+  const evidence: string[] = [];
+  for (const number of [1, 2]) {
+    const path = join(directory, `repository-browser-${number}.png`);
+    try {
+      if (realpathSync(path) !== path) continue;
+      const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+      try {
+        const stat = fstatSync(fd);
+        if (!stat.isFile() || stat.nlink !== 1 || stat.size > 512 * 1024) continue;
+        const bytes = Buffer.alloc(stat.size);
+        const count = readSync(fd, bytes);
+        if (count === stat.size && bytes.subarray(0, 8).toString("hex") === "89504e470d0a1a0a") {
+          evidence.push("data:image/png;base64," + bytes.toString("base64"));
+        }
+      } finally {
+        closeSync(fd);
+      }
+    } catch {
+      // A screenshot can be missing if no image was captured or local evidence was removed.
+    }
+  }
+  return evidence;
+}
+
 function review(id: string): RunReview {
   const run = getRun(id);
   if (run.mode !== "live") throw new Error("Expected a live run.");
@@ -51,12 +80,14 @@ function review(id: string): RunReview {
       SELECT name, status, detail FROM checks WHERE directory = ? AND run_id = ? AND attempt = ?
       ORDER BY rowid
     `);
-    const reports = results.map((row): RunReview["reports"][number] => ({
+    const reports = results.map((row, index): RunReview["reports"][number] => ({
       verdict: String(row.verdict),
       elapsed: Number(row.elapsed_ms),
       checkedAt: row.checked_at ? String(row.checked_at) : null,
       target: row.target ? String(row.target) : null,
       match: !input || !row.digest ? "unknown" : input.digest === row.digest ? "current" : "changed",
+      ...(index === 0 && row.target === "repository"
+        ? { screenshots: screenshots(run.patchPath, String(row.directory)) } : {}),
       checks: checks.all(row.directory!, id, run.number).map(check => ({
         name: String(check.name), status: String(check.status), detail: String(check.detail).slice(0, 2048),
       })),

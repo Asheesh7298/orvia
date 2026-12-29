@@ -206,6 +206,12 @@ Open a captured sample cart diff and choose **Verify cart patch**. The worker ch
 
 **Acceptance check** — Run `pnpm test:desktop`. Select an issue with the same number in two repositories, edit its description, reject a mismatched origin, cancel, and then change the origin during approval. Only an unchanged matching approval should launch one agent.
 
+### Desktop browser verification for repositories
+
+**Implemented** — For supported Node projects, **Verify repository** runs the saved commit’s `test:e2e` script after the project checks. The browser uses the prepared local Chromium image and the patched temporary checkout. The latest browser verdict, assertion detail and available screenshots appear in patch review. A passing report under the current policy is required to apply the patch.
+
+**Acceptance check** — With both Docker images prepared, run `ORVIA_TEST_REPOSITORY_E2E=1 pnpm test:desktop`. The preferences fixture passes project tests but loses dark mode on reload. Review the screenshot and failed browser check, update the saved patch, and verify again without another agent call.
+
 ## Execution flow
 
 ```mermaid

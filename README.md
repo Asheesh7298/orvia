@@ -17,9 +17,9 @@ For an optional local setup check, run `pnpm orvia doctor`. It reports tool vers
 
 ## Linux desktop package
 
-On x86-64 Ubuntu or Debian with `dpkg-deb` and the development dependencies installed, run `pnpm package:linux`. The build writes `dist/orvia_0.1.0~preview14_amd64.deb`. To test the extracted application in a graphical session, run `pnpm test:package dist/orvia_0.1.0~preview14_amd64.deb`. This uses temporary profiles and stand-in coding agents.
+On x86-64 Ubuntu or Debian with `dpkg-deb` and the development dependencies installed, run `pnpm package:linux`. The build writes `dist/orvia_0.1.0~preview15_amd64.deb`. To test the extracted application in a graphical session, run `pnpm test:package dist/orvia_0.1.0~preview15_amd64.deb`. This uses temporary profiles and stand-in coding agents.
 
-Install the package from the project root with `sudo apt install ./dist/orvia_0.1.0~preview14_amd64.deb`. Open **Orvia** from the applications menu or run `orvia` in a terminal. The package bundles Electron and runs the compiled Orvia CLI with its embedded Node runtime. Install and sign in to the coding CLI you want to use. GitHub browsing also requires an authenticated `gh` command. If a CLI is available only in your shell, launch Orvia from that terminal.
+Install the package from the project root with `sudo apt install ./dist/orvia_0.1.0~preview15_amd64.deb`. Open **Orvia** from the applications menu or run `orvia` in a terminal. The package bundles Electron and runs the compiled Orvia CLI with its embedded Node runtime. Install and sign in to the coding CLI you want to use. GitHub browsing also requires an authenticated `gh` command. If a CLI is available only in your shell, launch Orvia from that terminal.
 
 Use `sudo apt remove orvia` to uninstall. Local run history and patches stay under `~/.orvia`.
 
@@ -116,6 +116,12 @@ From the intended checkout, run `git apply --check /path/to/change.patch` to che
 For other complete diffs with recorded source details, choose **Verify repository**. Use this only with trusted Node projects and patches. Prepare Docker with `docker pull node:24-bookworm-slim` and install the project's dependencies locally first. The root `package.json` needs a `test` script. Orvia runs `typecheck` first when present and requires it for TypeScript projects.
 
 Orvia applies the patch to a temporary copy of the recorded commit. Each script runs via `node --run` in a fresh network-disabled container. The current local `node_modules` is mounted read-only, so use dependencies matching the saved commit and compatible with Linux and Node 24. Orvia skips patches that change root package metadata, dependency locks or TypeScript configuration. A pass reflects the project's own scripts, which can include tests modified by the patch. Review those changes before relying on the result. The CLI's automatic verification remains specific to the sample cart.
+
+#### Run your repository’s browser suite
+
+For a trusted Node repository using the e2e web runner, add `"test:e2e": "e2e run --trace on --no-cache"` to the root `package.json` and commit it before capturing a patch. Use `e2e@0.26.1` and `@e2e-dev/web@0.17.2` with the Chromium version in the image built by `pnpm prepare:cart`. Install matching Linux dependencies locally. The app and tests must work over loopback without external services.
+
+**Verify repository** runs the suite after the project checks if the recorded commit defines `test:e2e`. The browser stage requires a completed deterministic e2e report with zero model calls. Review the failure and up to two available PNG screenshots from the latest run beside the diff. Results from before this verification policy, or from a different patch, require a fresh check before application.
 
 ### Workspace shortcuts
 
