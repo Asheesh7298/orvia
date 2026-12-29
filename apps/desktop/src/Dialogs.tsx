@@ -1,7 +1,8 @@
 import { ResetWorkspace, SearchPanel, Shortcuts } from "./Commands";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Shuffle, Check, FolderOpen, X } from "lucide-react";
-import type { Folder } from "../bridge";
+import { TaskSetup } from "./TaskSetup";
+import type { Folder, RecentRepository } from "../bridge";
 import { agents, type Agent, type Work } from "./data";
 import { providerIds } from "./Connections";
 import { AgentIcon } from "./Icons";
@@ -79,6 +80,28 @@ function NewTask({ project }: { project: string }) {
   const [live, setLive] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState("");
+  const [recent, setRecent] = useState<RecentRepository[]>([]);
+  const [recentId, setRecentId] = useState("");
+  const [recentError, setRecentError] = useState(false);
+  const provider = automatic ? "auto" : providerIds[agent];
+
+  useEffect(() => {
+    if (!live || !window.orvia || busy) return;
+    let active = true;
+    window.orvia.recentRepositories().then(items => {
+      if (!active) return;
+      setRecent(items);
+      setRecentId(id => items.some(item => item.id === id) ? id : "");
+      setRecentError(false);
+    }, () => {
+      if (!active) return;
+      setRecent([]);
+      setRecentId("");
+      setRecentError(true);
+    });
+    return () => { active = false; };
+  }, [live, busy]);
+
   return <form onSubmit={async e => {
     e.preventDefault();
     if (!title.trim() || busy) return;
@@ -87,7 +110,7 @@ function NewTask({ project }: { project: string }) {
       setResult("");
       try {
         const task = [title.trim(), description.trim()].filter(Boolean).join("\n\n");
-        setResult(await window.orvia.launchTask({ task, provider: automatic ? "auto" : providerIds[agent] }));
+        setResult(await window.orvia.launchTask({ task, provider, ...(recentId ? { recentRunId: recentId } : {}) }));
       } catch (error) {
         setResult(error instanceof Error ? error.message : "Could not launch this task.");
       } finally {
@@ -124,13 +147,23 @@ function NewTask({ project }: { project: string }) {
           <AgentIcon name={a}/>{a}
         </button>)}</div></fieldset>
     {live && automatic && <small>Orvia uses your local routing settings to pick one available agent. Review the choice before launch.</small>}
+    {live && <>
+      <TaskSetup key={provider} provider={provider} disabled={busy}/>
+      {recent.length > 0 && <label>Recent repository
+        <select disabled={busy} value={recentId} onChange={e => setRecentId(e.target.value)}>
+          <option value="">Browse for a folder</option>
+          {recent.map(repo => <option value={repo.id} key={repo.id}>{repo.path}</option>)}
+        </select>
+      </label>}
+      {recentError && <small className="muted">Couldn’t load recent repositories. You can still choose a folder.</small>}
+    </>}
     {live && busy && <button type="button" className="secondary" onClick={() => {
       useOverlay.getState().show(null);
       location.hash = "#/runs";
     }}>View runs</button>}
     {result && <pre role="status" className="max-h-48 overflow-auto whitespace-pre-wrap break-all text-sm">{result}</pre>}
     <div className="dialog-foot"><small>{live ? "Choose a trusted repository and review the CLI plan before launch." : "Demo only. No agent will run."}</small>
-      <button className="primary" disabled={!title.trim() || busy}>{live ? (busy ? "Working…" : "Choose repository") : "Create task"} <ArrowRight size={16}/></button>
+      <button className="primary" disabled={!title.trim() || busy}>{live ? (busy ? "Working…" : recentId ? "Review task plan" : "Choose repository") : "Create task"} <ArrowRight size={16}/></button>
     </div>
   </form>;
 }

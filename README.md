@@ -17,9 +17,9 @@ For an optional local setup check, run `pnpm orvia doctor`. It reports tool vers
 
 ## Linux desktop package
 
-On x86-64 Ubuntu or Debian with `dpkg-deb` and the development dependencies installed, run `pnpm package:linux`. The build writes `dist/orvia_0.1.0~preview12_amd64.deb`. To test the extracted application in a graphical session, run `pnpm test:package dist/orvia_0.1.0~preview12_amd64.deb`. This uses temporary profiles and stand-in coding agents.
+On x86-64 Ubuntu or Debian with `dpkg-deb` and the development dependencies installed, run `pnpm package:linux`. The build writes `dist/orvia_0.1.0~preview13_amd64.deb`. To test the extracted application in a graphical session, run `pnpm test:package dist/orvia_0.1.0~preview13_amd64.deb`. This uses temporary profiles and stand-in coding agents.
 
-Install the package from the project root with `sudo apt install ./dist/orvia_0.1.0~preview12_amd64.deb`. Open **Orvia** from the applications menu or run `orvia` in a terminal. The package bundles Electron and runs the compiled Orvia CLI with its embedded Node runtime. Install and sign in to the coding CLI you want to use. GitHub browsing also requires an authenticated `gh` command. If a CLI is available only in your shell, launch Orvia from that terminal.
+Install the package from the project root with `sudo apt install ./dist/orvia_0.1.0~preview13_amd64.deb`. Open **Orvia** from the applications menu or run `orvia` in a terminal. The package bundles Electron and runs the compiled Orvia CLI with its embedded Node runtime. Install and sign in to the coding CLI you want to use. GitHub browsing also requires an authenticated `gh` command. If a CLI is available only in your shell, launch Orvia from that terminal.
 
 Use `sudo apt remove orvia` to uninstall. Local run history and patches stay under `~/.orvia`.
 
@@ -62,6 +62,10 @@ Choose a project in the sidebar to see its tasks, issues and pull requests. Swit
 Use **New task** to queue a sample task. Open its workspace to start or stop a preview, ask about files or checks, and inspect the sample patch and terminal output. Check the project name and branch beside the review controls, especially when two projects use the same branch name. Accept and Reject record a reversible decision for the session. They never apply files or publish to GitHub.
 
 In Electron, choose **New task → Task mode → Run on repository**. Enter the task, pick an agent or choose **Auto**, then select a trusted, clean Git repository. Review the native routing preview, then choose **Launch task** to use your local coding CLI allowance. Choose **View runs** to follow the task, or open **Runs** from the sidebar later. This flow uses the CLI’s isolated checkout and skips automatic verification and repair.
+
+Use **Check setup** on the task form to check Git, Docker, and the selected coding CLI. With **Auto**, the check lists each CLI’s access status. The routing preview applies repository preferences and quota settings. Docker is required for verification. Setup checks can contact providers for account status and do not launch a coding task.
+
+After a live run, that repository appears under **Recent repository**. Select it and choose **Review task plan** to open the usual confirmation. The list comes from this operating-system user’s local run history. Choose **Browse for a folder** if a repository moved or if you want to use a different checkout.
 
 **Runs** shows the latest 20 live CLI and desktop runs for the local operating system user. The list refreshes automatically and shows the latest attempt, verification status, and saved patch path when available. History comes from local SQLite and is shared across Orvia profiles on that operating system account. **Cancel run** is available for an active process launched in the current desktop session. After restarting, you can still inspect history.
 

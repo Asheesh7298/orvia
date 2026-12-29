@@ -4,7 +4,7 @@ import { basename, dirname, extname, join, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { z } from "zod";
 import { Worker } from "node:worker_threads";
-import { accountRequest, type DesktopBridge, type ExportResult, type RunSummary, type RunReview, type ProviderReport } from "../bridge.ts";
+import { accountRequest, taskProvider, type TaskProvider, type SetupReport, type RecentRepository, type DesktopBridge, type ExportResult, type RunSummary, type RunReview, type ProviderReport } from "../bridge.ts";
 import { createAccount } from "./account.ts";
 import { githubRequest } from "../github.ts";
 import { githubSession } from "./github.ts";
@@ -16,7 +16,7 @@ const renderer = join(app.getAppPath(), "apps/desktop/dist/index.html");
 const workspaceUrl = pathToFileURL(renderer).href;
 
 // The CLI adapters use bounded synchronous probes. Keep them off the UI thread.
-function workerResult<T>(script: URL, workerData?: {
+function workerResult<T>(script: URL, workerData?: TaskProvider | {
   id: string; digest?: string; action?: "apply" | "rollback";
   publication?: { title: string; approved?: PublicationPlan };
 }) {
@@ -209,6 +209,24 @@ function connectWorkspace(window: BrowserWindow) {
     if (sent) active = undefined;
     return sent;
   });
+  const readRepositories = () => workerResult<RecentRepository[]>(new URL("./repositories.js", import.meta.url));
+  contents.ipc.handle("orvia:recentRepositories", async (event, ...args) => {
+    await requireSession(event);
+    if (args.length) throw new Error("Invalid recent repository request.");
+    const started = generation;
+    const repositories = await readRepositories();
+    if (started !== generation) throw new Error("Session expired.");
+    return repositories;
+  });
+  contents.ipc.handle("orvia:checkSetup", async (event, ...args) => {
+    await requireSession(event);
+    const provider = taskProvider.safeParse(args[0]);
+    if (args.length !== 1 || !provider.success) throw new Error("Invalid setup request.");
+    const started = generation;
+    const report = await workerResult<SetupReport>(new URL("./setup.js", import.meta.url), provider.data);
+    if (started !== generation) throw new Error("Session expired.");
+    return report;
+  });
   contents.ipc.handle("orvia:launchTask", async (event, ...args) => {
     validate(event);
     const parsed = launchRequest.safeParse(args[0]);
@@ -220,9 +238,13 @@ function connectWorkspace(window: BrowserWindow) {
       const state = await account({ action: "status" });
       const current = () => !contents.isDestroyed() && generation === started;
       if (!current() || (!state.profile && state.mode !== "demo")) throw new Error("Sign in to start a task.");
+      const recentId = parsed.data.recentRunId;
+      const recent = recentId ? (await readRepositories()).find(repo => repo.id === recentId) : undefined;
+      if (recentId && !recent) throw new Error("That recent repository is no longer listed. Choose its folder again.");
+      if (!current()) return "Run canceled.";
       return await launchTask(window, parsed.data, current, (id, cancel) => {
         if (current()) active = { id, cancel };
-      });
+      }, recent?.path);
     } finally {
       active = undefined;
       launching = false;

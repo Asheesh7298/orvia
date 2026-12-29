@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { taskProvider } from "../bridge.ts";
 import { app, dialog, type BrowserWindow } from "electron";
 import { createInterface } from "node:readline";
 import { execFile } from "node:child_process";
@@ -7,17 +9,23 @@ import { z } from "zod";
 
 export const launchRequest = z.strictObject({
   task: z.string().trim().min(1).max(2200),
-  provider: z.enum(["codex", "claude", "gemini", "auto"]),
+  provider: taskProvider,
+  recentRunId: z.uuid().optional(),
 });
 const execute = promisify(execFile);
 
 export async function launchTask(window: BrowserWindow, request: z.infer<typeof launchRequest>, current: () => boolean,
-  onRun: (id: string, cancel: () => boolean) => void) {
-  const folder = await dialog.showOpenDialog(window, {
-    title: "Select the trusted Git repository for this run", properties: ["openDirectory"],
-  });
-  const repository = folder.filePaths[0];
-  if (folder.canceled || !repository || !current()) return "Run canceled.";
+  onRun: (id: string, cancel: () => boolean) => void, recentPath?: string) {
+  let repository = recentPath;
+  if (!repository) {
+    const folder = await dialog.showOpenDialog(window, {
+      title: "Select the trusted Git repository for this run", properties: ["openDirectory"],
+    });
+    if (folder.canceled) return "Run canceled.";
+    repository = folder.filePaths[0];
+  }
+  if (!repository || !current()) return "Run canceled.";
+  if (recentPath && !existsSync(recentPath)) throw new Error("This recent repository has moved. Choose its folder again.");
 
   async function run(approvedPlan?: string) {
     const entry = app.isPackaged ? "dist/src/cli/index.js" : "src/cli/index.ts";

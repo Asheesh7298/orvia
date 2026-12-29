@@ -194,6 +194,12 @@ Open a captured sample cart diff and choose **Verify cart patch**. The worker ch
 
 **Acceptance check** — Run `pnpm test:desktop`. Verify totals beyond the latest 20 runs, a repair, a simulated run, missing and zero token counts, filtering, and recovery from a failed history read.
 
+### Desktop first-run setup
+
+**Implemented** — **Check setup** reports Git, Docker and agent access in the live task form. Select a recent repository from local run history to reopen the routing preview. The desktop resolves the selected repository from history and uses the same clean-checkout and approval steps as a new repository.
+
+**Acceptance check** — Run `pnpm test:desktop`. Exercise missing tools, an unavailable Docker daemon, saved repositories after reload, and blocking a dirty checkout. Cancel the reopened preview and confirm it starts no additional agent.
+
 ## Execution flow
 
 ```mermaid
