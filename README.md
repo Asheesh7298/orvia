@@ -17,9 +17,9 @@ For an optional local setup check, run `pnpm orvia doctor`. It reports tool vers
 
 ## Linux desktop package
 
-On x86-64 Ubuntu or Debian with `dpkg-deb` and the development dependencies installed, run `pnpm package:linux`. The build writes `dist/orvia_0.1.0~preview10_amd64.deb`. To test the extracted application in a graphical session, run `pnpm test:package dist/orvia_0.1.0~preview10_amd64.deb`. This uses temporary profiles and stand-in coding agents.
+On x86-64 Ubuntu or Debian with `dpkg-deb` and the development dependencies installed, run `pnpm package:linux`. The build writes `dist/orvia_0.1.0~preview11_amd64.deb`. To test the extracted application in a graphical session, run `pnpm test:package dist/orvia_0.1.0~preview11_amd64.deb`. This uses temporary profiles and stand-in coding agents.
 
-Install the package from the project root with `sudo apt install ./dist/orvia_0.1.0~preview10_amd64.deb`. Open **Orvia** from the applications menu or run `orvia` in a terminal. The package bundles Electron and runs the compiled Orvia CLI with its embedded Node runtime. Install and sign in to the coding CLI you want to use. GitHub browsing also requires an authenticated `gh` command. If a CLI is available only in your shell, launch Orvia from that terminal.
+Install the package from the project root with `sudo apt install ./dist/orvia_0.1.0~preview11_amd64.deb`. Open **Orvia** from the applications menu or run `orvia` in a terminal. The package bundles Electron and runs the compiled Orvia CLI with its embedded Node runtime. Install and sign in to the coding CLI you want to use. GitHub browsing also requires an authenticated `gh` command. If a CLI is available only in your shell, launch Orvia from that terminal.
 
 Use `sudo apt remove orvia` to uninstall. Local run history and patches stay under `~/.orvia`.
 
@@ -42,6 +42,8 @@ Social sign-in opens the system browser. The app listens on the loopback address
 Sign in to GitHub CLI with `gh auth login --hostname github.com`. Start `pnpm desktop` and choose **Settings → Connections → Connect GitHub**, or connect during onboarding. Orvia lists repositories accessible to the active CLI account, including private and organization repositories. Search loaded names or load the next 100. Select a repository by its full owner and name.
 
 Open **GitHub** in the desktop sidebar to see the selected repository. Switch between **Pull requests** and **Issues**, filter for open work and load older results in pages of 30. Click a title or **View diff** to open GitHub in your browser. The workspace’s other pages still use sample records.
+
+If **Load more** fails, click **Retry** beside the error. Orvia keeps the visible rows and retries the same page with the current repository, tab and filter. **Refresh** starts again from the first page.
 
 Orvia uses the permissions of the existing GitHub CLI login for read-only queries. Repository selection controls which work Orvia requests. Disconnect clears the in-memory selection and results. Reloading or signing out also clears the connection. Your CLI stays signed in.
 
