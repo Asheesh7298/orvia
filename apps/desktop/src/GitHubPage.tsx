@@ -80,7 +80,11 @@ function Feed({ repo, kind, openOnly }: { repo: Repository; kind: Kind; openOnly
         <RefreshCw size={14} className={loading ? "animate-spin" : ""}/>Refresh
       </button>
     </div>
-    {error && <p role="alert" className="red mb-4">{error}</p>}
+    {error && <div className="flex flex-wrap items-center gap-3 mb-4">
+      <p role="alert" className="red">{error}</p>
+      {request.cursor !== null && <button className="secondary" disabled={loading}
+        onClick={() => setRequest({ cursor: request.cursor })}>Retry</button>}
+    </div>}
     {items.length > 0 && <ul className="rows">
       {items.map(item => <GitHubRow key={item.number} repo={repo} item={item}/>)}
     </ul>}
@@ -88,7 +92,7 @@ function Feed({ repo, kind, openOnly }: { repo: Repository; kind: Kind; openOnly
     {!loading && !error && !items.length && <p className="empty">
       No {openOnly ? "open " : ""}{kind === "issues" ? "issues" : "pull requests"} in {repo.nameWithOwner}.
     </p>}
-    {next && <button className="secondary mt-4" disabled={loading} onClick={() => setRequest({ cursor: next })}>Load more</button>}
+    {next && !error && <button className="secondary mt-4" disabled={loading} onClick={() => setRequest({ cursor: next })}>Load more</button>}
   </>;
 }
 
