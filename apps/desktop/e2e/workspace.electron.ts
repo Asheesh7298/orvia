@@ -31,7 +31,7 @@ test("limits the renderer to validated workspace requests", async ({ desktop }) 
   const page = await desktop.firstWindow();
   await expect(page.getByRole("heading", { name: "Active tasks" })).toBeVisible();
   expect(await page.evaluate(() => Object.keys(window.orvia!).sort())).toEqual([
-    "account", "cancelRun", "changePatch", "checkProviders", "chooseFolder", "exportPatch", "github", "launchTask", "onSignedOut", "publishPatch", "recentRuns", "reviewRun", "verifyPatch",
+    "account", "cancelRun", "changePatch", "checkProviders", "chooseFolder", "exportPatch", "github", "launchTask", "onSignedOut", "publishPatch", "recentRuns", "reviewRun", "usage", "verifyPatch",
   ]);
   await expect(page.evaluate(() => window.orvia!.account({
     action: "social", provider: "file:///tmp" as "github",

@@ -9,6 +9,7 @@ const bridge: DesktopBridge = {
   exportPatch: (id, digest) => ipcRenderer.invoke("orvia:exportPatch", id, digest),
   verifyPatch: (id, digest) => ipcRenderer.invoke("orvia:verifyPatch", id, digest),
   reviewRun: id => ipcRenderer.invoke("orvia:reviewRun", id),
+  usage: () => ipcRenderer.invoke("orvia:usage"),
   recentRuns: () => ipcRenderer.invoke("orvia:recentRuns"),
   cancelRun: id => ipcRenderer.invoke("orvia:cancelRun", id),
   launchTask: request => ipcRenderer.invoke("orvia:launchTask", request),

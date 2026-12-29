@@ -68,6 +68,19 @@ function connectWorkspace(window: BrowserWindow) {
     const state = await account({ action: "status" });
     if (started !== generation || (!state.profile && state.mode !== "demo")) throw new Error("Session expired.");
   }
+  type Usage = Awaited<ReturnType<DesktopBridge["usage"]>>;
+  let usage: Promise<Usage> | undefined;
+  contents.ipc.handle("orvia:usage", async (event, ...args) => {
+    await requireSession(event);
+    if (args.length) throw new Error("Invalid usage request.");
+    const started = generation;
+    usage ??= workerResult<Usage>(new URL("./usage.js", import.meta.url))
+      .finally(() => { usage = undefined; });
+    const groups = await usage;
+    await requireSession(event);
+    if (started !== generation) throw new Error("Session expired.");
+    return groups;
+  });
   contents.ipc.handle("orvia:recentRuns", async (event, ...args) => {
     await requireSession(event);
     if (args.length) throw new Error("Invalid history request.");
