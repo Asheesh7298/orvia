@@ -22,6 +22,15 @@ export type Folder = { name: string; path: string };
 export type ProviderStatus = { eligible: boolean; reason: string };
 export type ProviderReport = Record<"codex" | "claude" | "gemini", ProviderStatus>;
 
+export const taskProvider = z.enum(["codex", "claude", "gemini", "auto"]);
+export type TaskProvider = z.infer<typeof taskProvider>;
+export type SetupReport = {
+  git: "ready" | "missing" | "unavailable";
+  docker: "ready" | "missing" | "unavailable";
+  agents: (ProviderStatus & { id: keyof ProviderReport })[];
+};
+export type RecentRepository = { id: string; path: string };
+
 export type RunSummary = {
   id: string;
   provider: string;
@@ -64,7 +73,9 @@ export interface DesktopBridge {
   usage(): Promise<UsageGroup[]>;
   recentRuns(): Promise<{ runs: RunSummary[]; cancellable: string | null }>;
   cancelRun(id: string): Promise<boolean>;
-  launchTask(request: { task: string; provider: keyof ProviderReport | "auto" }): Promise<string>;
+  checkSetup(provider: TaskProvider): Promise<SetupReport>;
+  recentRepositories(): Promise<RecentRepository[]>;
+  launchTask(request: { task: string; provider: TaskProvider; recentRunId?: string }): Promise<string>;
   github(request: GitHubRequest): Promise<GitHubResult>;
   account(request: AccountRequest): Promise<AccountState>;
   onSignedOut(callback: () => void): () => void;
