@@ -1,8 +1,8 @@
 # Orvia
 
-Orvia is a TypeScript CLI for choosing one coding agent per task and checking its work locally. The goal is to avoid duplicate attempts and give developers a patch they can review.
+Orvia is an open-source desktop app and TypeScript CLI for running one coding agent per task. Start from a GitHub issue, review and verify the resulting patch locally, then approve a draft PR.
 
-[Run the three-minute demo](docs/demo/README.md) · [Desktop UI preview](#desktop-ui-preview) · [Provider validation](docs/integrations.md) · [Architecture and plan](ORVIA_PLAN.md)
+[Download Linux Preview 15](https://github.com/Asheesh7298/orvia/releases/tag/v0.1.0-preview15) · [Run the three-minute demo](docs/demo/README.md) · [Desktop UI preview](#desktop-ui-preview) · [Provider validation](docs/integrations.md) · [Architecture and plan](ORVIA_PLAN.md)
 
 ## Setup
 
@@ -17,13 +17,22 @@ For an optional local setup check, run `pnpm orvia doctor`. It reports tool vers
 
 ## Linux desktop package
 
-On x86-64 Ubuntu or Debian with `dpkg-deb` and the development dependencies installed, run `pnpm package:linux`. The build writes `dist/orvia_0.1.0~preview15_amd64.deb`. To test the extracted application in a graphical session, run `pnpm test:package dist/orvia_0.1.0~preview15_amd64.deb`. This uses temporary profiles and stand-in coding agents.
+Download the [Preview 15 installer for x86-64 Ubuntu or Debian](https://github.com/Asheesh7298/orvia/releases/download/v0.1.0-preview15/orvia_0.1.0.preview15_amd64.deb). Run these commands from the folder containing the download.
 
-Install the package from the project root with `sudo apt install ./dist/orvia_0.1.0~preview15_amd64.deb`. Open **Orvia** from the applications menu or run `orvia` in a terminal. The package bundles Electron and runs the compiled Orvia CLI with its embedded Node runtime. Install and sign in to the coding CLI you want to use. GitHub browsing also requires an authenticated `gh` command. If a CLI is available only in your shell, launch Orvia from that terminal.
+```bash
+sudo apt install ./orvia_0.1.0.preview15_amd64.deb
+orvia
+```
+
+You can also launch **Orvia** from the applications menu. The package includes Electron and its Node runtime. Live tasks need Git and a signed-in coding CLI. Connect an authenticated GitHub CLI (`gh`) account to browse issues or open draft PRs. Docker is required for patch verification. If a CLI is available only in your shell, launch Orvia from that terminal.
+
+Try a small issue on your own repository with the [desktop pilot guide](docs/desktop-pilot.md), or check the [release notes](https://github.com/Asheesh7298/orvia/releases/tag/v0.1.0-preview15).
+
+### Build the Linux package from source
+
+On x86-64 Ubuntu or Debian with `dpkg-deb` and the development dependencies installed, run `pnpm package:linux`. The build writes `dist/orvia_0.1.0~preview15_amd64.deb`. Use `sudo apt install ./dist/orvia_0.1.0~preview15_amd64.deb` from the project root, or run `pnpm test:package dist/orvia_0.1.0~preview15_amd64.deb` in a graphical session to test the extracted app with stand-in coding agents.
 
 Use `sudo apt remove orvia` to uninstall. Local run history and patches stay under `~/.orvia`.
-
-Try a small issue on your own repository with the [desktop pilot guide](docs/desktop-pilot.md).
 
 ## Local account testing
 

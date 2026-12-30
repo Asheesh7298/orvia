@@ -10,7 +10,7 @@ Use Orvia Desktop Preview 15 to take one small GitHub issue from a clean local c
 
 ## Run one task
 
-1. Install the supplied `.deb` with `sudo apt install ./orvia_0.1.0~preview15_amd64.deb` from the folder containing it. Build it from source if you need a copy. Launch Orvia from the applications menu or run `orvia`. [Build the Linux package](../README.md#linux-desktop-package)
+1. [Download the Preview 15 installer](https://github.com/Asheesh7298/orvia/releases/download/v0.1.0-preview15/orvia_0.1.0.preview15_amd64.deb). From the download folder, run `sudo apt install ./orvia_0.1.0.preview15_amd64.deb`. Launch Orvia from the applications menu or run `orvia`. [Build the Linux package](../README.md#build-the-linux-package-from-source)
 2. Open **GitHub**, connect your account, and select the repository. Under **Issues**, choose **Start task** on your issue. Read the prefilled text and edit it as needed.
 3. Pick an agent and use **Check setup**. Choose the local checkout, then review the branch and agent in the confirmation. **Launch task** can use your coding agent allowance.
 4. Open **Runs → Review patch** and select **Verify repository**. Compare the diff with the check results. If a check fails, record what it said and what you tried next. A passing report for the current patch enables **Apply verified patch**.
