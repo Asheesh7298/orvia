@@ -212,6 +212,12 @@ Open a captured sample cart diff and choose **Verify cart patch**. The worker ch
 
 **Acceptance check** — With both Docker images prepared, run `ORVIA_TEST_REPOSITORY_E2E=1 pnpm test:desktop`. The preferences fixture passes project tests but loses dark mode on reload. Review the screenshot and failed browser check, update the saved patch, and verify again without another agent call.
 
+### Desktop developer pilot
+
+The [pilot guide](docs/desktop-pilot.md) walks developers from installing the Linux preview to opening a draft PR on their own repository. The feedback form records where they stopped and whether they needed help. Participant sessions are pending.
+
+**Done when** three developers have tried the workflow, at least two reach a draft PR without live help, and the most common blocker has been addressed.
+
 ## Execution flow
 
 ```mermaid

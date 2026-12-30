@@ -1,0 +1,42 @@
+name: Desktop pilot feedback
+description: Share what happened when you tried one issue on your own repo.
+title: "[Desktop pilot] "
+body:
+  - type: dropdown
+    id: last-step
+    attributes:
+      label: Last step you reached
+      options:
+        - Installer or first launch
+        - GitHub connection or issue selection
+        - Setup check or task preview
+        - Agent launch or patch review
+        - Repository verification
+        - Apply and stage
+        - Publication preview
+        - Draft PR created
+    validations:
+      required: true
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: How did it go?
+      options:
+        - Finished without live help
+        - Finished with live help
+        - Got blocked
+        - Chose to stop before publishing
+    validations:
+      required: true
+  - type: textarea
+    id: friction
+    attributes:
+      label: What did you expect, and what happened?
+      description: Include the first confusing step or error, what you tried, and the one thing you would change. Remove credentials, private repository details and sensitive content from anything you share.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Orvia version, Linux distro, and coding CLI
+      placeholder: Preview 15, Ubuntu, Codex
